@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pearl Academy — Parent &amp; Student Portal</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
+  <meta name="theme-color" content="#0f4c5c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pearl">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/pearl-theme.css">
+  <style>
+    body { background-color: #0b222c; font-family: system-ui, -apple-system, sans-serif; }
+    .mobile-frame { max-width: 480px; min-height: 100vh; margin: 0 auto; background-color: #f6f8fa; }
+    .child-tab.active { background-color: #0f4c5c; color: #ffffff; font-weight: 700; box-shadow: 0 4px 6px -1px rgba(15, 76, 92, 0.25); }
+    @keyframes gentleFloatGlow {
+      0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+      50% { transform: translateY(-3px) scale(1.06); box-shadow: 0 6px 14px -2px rgba(15, 76, 92, 0.45), 0 0 0 6px rgba(255, 255, 255, 0); }
+    }
+    @keyframes gentleIndigoPulse {
+      0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgba(15, 76, 92, 0.45); }
+      50% { transform: translateY(-3px) scale(1.06); box-shadow: 0 6px 14px -2px rgba(15, 76, 92, 0.45), 0 0 0 6px rgba(15, 76, 92, 0); }
+    }
+    @keyframes slowBellRing {
+      0%, 60%, 100% { transform: rotate(0deg); }
+      68% { transform: rotate(14deg); }
+      76% { transform: rotate(-12deg); }
+      84% { transform: rotate(8deg); }
+      92% { transform: rotate(-5deg); }
+    }
+    .cta-install-anim { animation: gentleFloatGlow 2.4s ease-in-out infinite; }
+    .cta-allow-anim { animation: gentleIndigoPulse 2.6s ease-in-out infinite; }
+    .bell-wiggle { animation: slowBellRing 3.4s ease-in-out infinite; transform-origin: top center; }
+  </style>
+</head>
+<body class="text-slate-800">
+  <div class="mobile-frame shadow-2xl relative flex flex-col min-h-screen">
+
+    <!-- LANGUAGE SWITCHER BAR -->
+    <div class="bg-slate-900 text-white px-4 py-2 flex justify-between items-center text-xs border-b border-slate-800" style="padding-top: max(0.5rem, env(safe-area-inset-top));">
+      <div class="flex items-center space-x-1.5 font-bold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-[11px] tracking-wide text-slate-300">PEARL ACADEMY SECURE</span>
+      </div>
+      <button onclick="toggleLanguage()" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full text-[11px] font-bold transition flex items-center space-x-1">
+        <span id="lang-flag">🇵🇰</span>
+        <span id="lang-btn-text">Roman Urdu</span>
+      </button>
+    </div>
+
+    <!-- OFFLINE STATUS BANNER -->
+    <div id="offline-status-banner" class="hidden bg-amber-100 border-b border-amber-200 text-amber-900 px-4 py-1.5 text-[11px] font-bold text-center">
+      <i class="fa-solid fa-wifi mr-1 opacity-70"></i> Offline — showing last saved data
+    </div>
+
+    <!-- BACKGROUND SYNC BANNER -->
+    <div id="sync-status-banner" class="hidden bg-indigo-50 border-b border-indigo-200 text-indigo-800 px-4 py-1.5 text-[11px] font-bold text-center">
+      <i class="fa-solid fa-rotate fa-spin mr-1"></i> Connecting to Pearl Academy for latest updates...
+    </div>
+
+    <!-- SPLASH LOADER -->
+    <section id="view-splash" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center gap-3">
+      <img src="/static/icon-192.png" alt="Pearl Academy" class="w-20 h-20 rounded-2xl border-2 border-slate-200 shadow-md animate-pulse">
+      <p class="text-sm font-extrabold text-slate-800 tracking-tight">PEARL ACADEMY</p>
+      <p id="splash-status-text" class="text-xs text-slate-500">Opening your portal...</p>
+      <div id="splash-offline-retry" class="hidden mt-2 space-y-2 max-w-[240px]">
+        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-semibold">
+          Internet connection nahi hai. Reconnect karke Retry dabain.
+        </p>
+        <button type="button" onclick="retryFromSplash()" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold rounded-xl shadow-sm">
+          Retry
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: PARENT LOGIN SCREEN -->
+    <section id="view-login" class="flex-1 p-6 flex flex-col justify-between">
+      <script>
+        try {
+          if (localStorage.getItem("pearl_parent_logged_in")) {
+            document.getElementById("view-login").classList.add("hidden");
+            document.getElementById("view-splash").classList.remove("hidden");
+          }
+        } catch (_) {}
+      </script>
+      <div class="pt-6">
+        <img src="/static/icon-192.png" alt="Pearl Academy" class="w-16 h-16 rounded-2xl border-2 border-slate-200 shadow-md mb-5">
+        <h1 class="text-2xl font-black text-slate-900 tracking-tight">PEARL ACADEMY</h1>
+        <p class="text-xs text-slate-500 mb-6" data-key="portal_subtitle">Parent &amp; Student Mobile Portal</p>
+
+        <form id="parent-login-form" onsubmit="handleParentLogin(event)" class="space-y-4">
+          <div>
+            <label for="login-phone" class="block text-xs font-bold text-slate-700 mb-1.5" data-key="label_phone">Registered Mobile Number</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-phone text-xs"></i></span>
+              <input type="tel" id="login-phone" required placeholder="03001234567" class="w-full pl-9 pr-3 py-3 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none font-semibold">
+            </div>
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1.5" data-key="label_password">Password</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-lock text-xs"></i></span>
+              <input type="password" id="login-password" required placeholder="Enter your password" class="w-full pl-9 pr-10 py-3 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none font-semibold">
+              <button type="button" onclick="togglePasswordVisibility('login-password')" aria-label="Show or hide password" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-eye text-xs"></i>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1" data-key="password_hint">Password academy administration se hasil karein.</p>
+          </div>
+
+          <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center space-x-2">
+            <span data-key="btn_login">Portal Kholein (Login)</span> <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 2: PARENT MAIN DASHBOARD -->
+    <section id="view-parent-dashboard" class="flex-1 flex flex-col hidden">
+      <header class="bg-white border-b border-slate-200 px-5 py-4 sticky top-0 z-20 flex justify-between items-center shadow-sm">
+        <div>
+          <span class="text-[10px] font-bold text-blue-600 uppercase tracking-wider" data-key="family_badge">Family Account</span>
+          <h2 class="text-base font-extrabold text-slate-900" id="parent-name-display"></h2>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button type="button" onclick="openParentNotifications()" title="Notifications History" aria-label="Notifications History" class="relative p-2 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 transition">
+            <i class="fa-solid fa-bell text-sm"></i>
+            <span id="parent-notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+          </button>
+          <button onclick="openKidModeModal()" class="hidden px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-child"></i> <span data-key="btn_student_mode">Student Mode</span>
+          </button>
+          <button type="button" onclick="logout()" title="Logout" aria-label="Logout" class="p-2 text-slate-400 hover:text-slate-600 text-xs">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </header>
+
+      <div class="flex-1 p-5 space-y-5 overflow-y-auto pb-10">
+
+        <!-- IN-APP BROWSER WARNING -->
+        <div id="inapp-browser-banner" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 shadow-sm space-y-2.5">
+          <div class="flex items-start gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5"><i class="fa-solid fa-arrow-up-right-from-square text-sm"></i></span>
+            <div class="min-w-0 flex-1">
+              <p id="inapp-browser-title" class="text-xs font-extrabold text-amber-950">Open in Chrome / Safari</p>
+              <p id="inapp-browser-steps" class="text-[11px] text-amber-900 mt-1 leading-relaxed"></p>
+            </div>
+          </div>
+          <button type="button" onclick="copyPortalLink()" class="w-full py-2 px-3 bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold rounded-xl shadow-sm flex items-center justify-center gap-1.5">
+            <i class="fa-regular fa-copy"></i> <span>Copy App Link</span>
+          </button>
+        </div>
+
+        <!-- iOS INSTALL GUIDE -->
+        <div id="ios-install-guide" class="hidden bg-blue-600 text-white rounded-2xl p-4 shadow-md space-y-3">
+          <div class="flex items-center gap-2.5">
+            <img src="/static/icon-192.png" alt="Pearl Academy" class="w-10 h-10 rounded-xl shrink-0 shadow-sm">
+            <div class="min-w-0">
+              <p id="ios-guide-title" class="text-xs font-extrabold leading-tight">Install Pearl Academy App on iPhone</p>
+              <p id="ios-guide-sub" class="text-[11px] text-blue-100 leading-snug mt-0.5">iPhone par notifications ke liye app ko Home Screen par add karna zaroori hai:</p>
+            </div>
+          </div>
+          <div id="ios-guide-steps" class="bg-white/10 rounded-xl p-3 text-[11px] font-semibold leading-relaxed space-y-1.5">
+            <p>1. Tap <b>Share (↑)</b> at the bottom of Safari <span class="opacity-80">(or tap <b>•••</b> → Share)</span></p>
+            <p class="pl-3 text-blue-100">↓</p>
+            <p>2. Tap <b>Add to Home Screen</b></p>
+            <p class="pl-3 text-blue-100">↓</p>
+            <p>3. Open <b>Pearl</b> from your Home Screen icon</p>
+            <p class="pl-3 text-blue-100">↓</p>
+            <p>4. Tap <b>Enable Notifications</b> inside the app</p>
+          </div>
+          <button id="ios-copy-link-btn" type="button" onclick="copyPortalLink()" class="hidden w-full py-2 px-3 bg-white text-blue-700 hover:bg-blue-50 text-xs font-black rounded-xl shadow-sm flex items-center justify-center gap-1.5">
+            <i class="fa-regular fa-copy"></i> <span>Copy Link for Safari</span>
+          </button>
+        </div>
+
+        <!-- INSTALL APP BANNER -->
+        <div id="pwa-install-banner" class="hidden bg-blue-600 text-white rounded-2xl p-3.5 shadow-md flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="/static/icon-192.png" alt="Pearl Academy" class="w-9 h-9 rounded-xl shrink-0 shadow-sm">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold leading-tight">Install Pearl Academy App</p>
+              <p id="pwa-install-subtitle" class="text-[11px] text-blue-100 leading-snug">Phone ki home screen par 1 tap mein install karein.</p>
+            </div>
+          </div>
+          <button id="pwa-install-btn" type="button" onclick="triggerPwaInstall()" class="cta-install-anim px-3.5 py-2 bg-white text-blue-700 hover:bg-blue-50 text-xs font-black rounded-xl shrink-0 shadow-md flex items-center gap-1.5">
+            <i class="fa-solid fa-download text-[11px]"></i> <span>Install App</span>
+          </button>
+        </div>
+
+        <!-- PUSH NOTIFICATION OPT-IN BANNER -->
+        <div id="push-optin-banner" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm"><i class="fa-solid fa-bell text-sm bell-wiggle"></i></span>
+            <div class="min-w-0">
+              <p id="push-banner-title" class="text-xs font-extrabold text-indigo-950">Enable Notifications</p>
+              <p id="push-banner-body" class="text-[11px] text-indigo-700 leading-snug">Attendance, test results aur zaroori notices ke liye Enable karein.</p>
+            </div>
+          </div>
+          <button id="push-banner-btn" type="button" onclick="enableParentPushNotifications()" class="cta-allow-anim px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black rounded-xl shrink-0 shadow-md flex items-center gap-1.5">
+            <i class="fa-solid fa-bell text-[11px]"></i> <span>Enable</span>
+          </button>
+        </div>
+
+        <!-- 1. FEE STATUS & PAYMENT CARD -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm relative overflow-hidden">
+          <div class="flex justify-between items-start mb-3">
+            <div>
+              <span class="text-[10px] font-bold text-slate-400 uppercase" data-key="fee_title">Mahana Tuition Fees</span>
+              <h3 class="text-xl font-black text-slate-900" id="fee-card-month"></h3>
+            </div>
+            <span id="fee-status-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase">Pending</span>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 mb-4 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-600 font-medium"><i class="fa-solid fa-money-bill-wave text-emerald-600 mr-1.5"></i> <span data-key="cash_fee_label">Cash Fee:</span></span>
+              <span class="font-extrabold text-slate-900 text-sm" id="fee-cash-amount">Rs. 0</span>
+            </div>
+            <div id="fee-online-row" class="flex justify-between items-center text-xs pt-1 border-t border-slate-200">
+              <span class="text-indigo-900 font-semibold"><i class="fa-solid fa-mobile-screen text-indigo-600 mr-1.5"></i> <span data-key="online_fee_label">Online Payment:</span></span>
+              <span class="font-black text-indigo-700 text-sm" id="fee-online-amount">Rs. 0</span>
+            </div>
+            <p class="text-[10px] text-slate-400 text-right" id="fee-surcharge-notice">
+              *(Online fees mein +Rs. <span id="fee-surcharge-tag">0</span> charges shamil hain)*
+            </p>
+          </div>
+
+          <p class="text-xs font-bold text-slate-700 mb-2 flex items-center">
+            <i class="fa-regular fa-calendar-check text-blue-600 mr-1.5"></i>
+            <span data-key="due_label">Due Date:</span>
+            <span id="fee-due-day" class="ml-1 text-blue-700 font-extrabold">10th of every month</span>
+          </p>
+          <p id="fee-balance-notice" class="hidden text-xs font-semibold text-indigo-700 mb-2"></p>
+
+          <!-- Online Payment Accounts & Submit TID -->
+          <div id="online-payment-section" class="border-t border-slate-100 pt-3 mt-3">
+            <button onclick="togglePaymentDrawer()" class="w-full text-left flex justify-between items-center text-xs font-bold text-blue-600 hover:text-blue-700">
+              <span><i class="fa-solid fa-wallet mr-1"></i> <span data-key="pay_online_btn">Online Fees Bhejein</span></span>
+              <i id="payment-drawer-icon" class="fa-solid fa-chevron-down text-xs transition"></i>
+            </button>
+
+            <div id="payment-drawer" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-3">
+              <div id="parent-payment-accounts-list" class="grid grid-cols-1 gap-2 text-xs"></div>
+
+              <form onsubmit="submitParentPayment(event)" class="space-y-2 pt-1">
+                <label class="block text-[11px] font-bold text-slate-700" data-key="tid_label">Payment Transaction ID (TID) yahan likhein:</label>
+                <div class="flex space-x-2">
+                  <select id="parent-pay-method" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold outline-none"></select>
+                  <input type="text" id="parent-tx-ref" required placeholder="e.g. 1234567890" class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs outline-none">
+                </div>
+                <button type="submit" id="btn-submit-tid" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition" data-key="btn_submit_tid">
+                  Payment Proof Jama Karein
+                </button>
+                <p id="payment-submit-status" class="hidden text-[11px] font-semibold rounded-lg px-2.5 py-2"></p>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. SIBLING SWITCHER & ACADEMIC CARD -->
+        <div>
+          <div class="flex justify-between items-center mb-2.5">
+            <h3 class="text-xs font-extrabold uppercase text-slate-400 tracking-wider" data-key="children_heading">Students</h3>
+            <span class="text-xs text-slate-500 font-semibold" id="siblings-count-label"></span>
+          </div>
+          <div id="sibling-tabs-bar" class="flex space-x-2 overflow-x-auto pb-1"></div>
+
+          <div id="selected-child-card" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm mt-3 space-y-4">
+            <div class="flex justify-between items-start pb-3 border-b border-slate-100">
+              <div>
+                <h4 class="text-base font-extrabold text-slate-900" id="child-card-name">Student Name</h4>
+                <p class="text-xs text-slate-500" id="child-card-school">Pearl Academy</p>
+              </div>
+              <div class="text-right">
+                <span class="px-2.5 py-1 bg-blue-50 text-blue-700 font-black text-xs rounded-lg" id="child-card-class">Class</span>
+                <p class="text-[10px] text-slate-400 font-bold mt-1" id="child-card-hall">Primary</p>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h5 class="text-xs font-bold text-slate-700 flex items-center">
+                  <i class="fa-solid fa-calendar-check text-emerald-600 mr-1.5"></i>
+                  <span data-key="attendance_heading">Attendance</span>
+                </h5>
+                <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg p-0.5">
+                  <button type="button" onclick="shiftParentAttMonth(-1)" aria-label="Previous Month" class="w-8 h-8 rounded-md hover:bg-white text-slate-600 flex items-center justify-center transition"><i class="fa-solid fa-chevron-left text-[11px]"></i></button>
+                  <span id="parent-att-month-label" class="text-[11px] font-extrabold text-slate-800 px-1.5 min-w-[92px] text-center">Month</span>
+                  <button type="button" onclick="shiftParentAttMonth(1)" aria-label="Next Month" class="w-8 h-8 rounded-md hover:bg-white text-slate-600 flex items-center justify-center transition"><i class="fa-solid fa-chevron-right text-[11px]"></i></button>
+                </div>
+              </div>
+              <div id="child-attendance-summary" class="flex flex-wrap items-center gap-1.5 mb-2.5 text-[11px]"></div>
+              <div id="child-attendance-list"><p class="text-xs text-slate-400">Loading attendance...</p></div>
+            </div>
+
+            <div class="border-t border-slate-100 pt-3">
+              <h5 class="text-xs font-bold text-slate-700 mb-2 flex items-center">
+                <i class="fa-solid fa-file-signature text-indigo-600 mr-1.5"></i>
+                <span data-key="quizzes_heading">Test Aur Marks Ka Record</span>
+              </h5>
+              <div id="child-quiz-list" class="space-y-1.5"><p class="text-xs text-slate-400">Loading test scores...</p></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. NOTICE BOARD -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase text-slate-400 tracking-wider mb-2.5" data-key="notices_heading">Academy Notice Board</h3>
+          <div id="parent-notice-feed" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: KID MODE (Preserved, hidden by default) -->
+    <section id="view-kid-mode" class="flex-1 flex flex-col hidden bg-slate-50">
+      <header class="bg-indigo-700 text-white px-5 py-4 sticky top-0 z-20 shadow-md flex justify-between items-center">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold"><i class="fa-solid fa-graduation-cap"></i></div>
+          <div>
+            <span class="text-[9px] font-bold text-indigo-200 uppercase tracking-widest" data-key="kid_safe_badge">Student Portal (Safe Mode)</span>
+            <h2 class="text-sm font-extrabold truncate" id="kid-mode-student-name"></h2>
+          </div>
+        </div>
+        <button onclick="promptExitKidMode()" class="px-2.5 py-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-lg shadow transition flex items-center space-x-1">
+          <i class="fa-solid fa-lock text-[10px]"></i> <span data-key="btn_exit_pin">Exit (PIN)</span>
+        </button>
+      </header>
+      <div class="bg-indigo-50 border-b border-indigo-100 px-4 py-2 text-center">
+        <p class="text-[11px] font-semibold text-indigo-800" data-key="kid_banner"><i class="fa-solid fa-shield-halved text-indigo-600 mr-1"></i> Fees aur billing ki maloomat safe mode mein chupi hui hain.</p>
+      </div>
+      <div class="flex-1 p-5 space-y-5 overflow-y-auto pb-10">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex justify-between items-center mb-3">
+            <div>
+              <h3 class="text-lg font-black text-slate-900" id="kid-student-name"></h3>
+              <p class="text-xs text-slate-500" id="kid-student-school"></p>
+            </div>
+            <span class="px-3 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-full" id="kid-student-class"></span>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+            <span class="text-[10px] font-bold text-slate-400 uppercase" data-key="my_subjects_label">Mere Subjects:</span>
+            <p class="text-xs font-semibold text-slate-700 mt-0.5" id="kid-student-subjects">All Subjects</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h4 class="text-sm font-extrabold text-slate-900 mb-3 flex items-center"><i class="fa-solid fa-award text-amber-500 mr-2"></i> <span data-key="my_scores_heading">Mere Test Scores &amp; Feedback</span></h4>
+          <div id="kid-scores-list" class="space-y-2"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <h4 class="text-sm font-extrabold text-slate-900 mb-3 flex items-center"><i class="fa-solid fa-bullhorn text-blue-500 mr-2"></i> <span data-key="class_notices_heading">Class Ke Notices</span></h4>
+          <div id="kid-notices-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modal-push-nudge" role="dialog" aria-modal="true" onclick="if(event.target===this) closeModal('modal-push-nudge')" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-5">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-xs w-full p-6 text-center space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shadow-sm"><i class="fa-solid fa-bell text-2xl text-indigo-600 bell-wiggle"></i></div>
+      <div class="space-y-1.5">
+        <h3 id="push-nudge-title" class="text-base font-black text-slate-900">Turn On Notifications</h3>
+        <p id="push-nudge-body" class="text-xs text-slate-600 leading-relaxed">Attendance, test results aur zaroori holiday notices foran phone par paane ke liye <b>Allow</b> dabain.</p>
+      </div>
+      <div class="space-y-2 pt-1">
+        <button id="push-nudge-allow-btn" type="button" onclick="enableParentPushNotifications()" class="cta-allow-anim w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold rounded-xl shadow-md flex items-center justify-center gap-2"><i class="fa-solid fa-bell"></i> <span>Allow Notifications</span></button>
+        <button type="button" onclick="dismissPushNudge()" class="w-full py-2 text-xs font-semibold text-slate-400 hover:text-slate-600">Maybe later</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-parent-notifications" role="dialog" aria-modal="true" onclick="if(event.target===this) closeModal('modal-parent-notifications')" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-md w-full max-h-[82vh] flex flex-col overflow-hidden">
+      <div class="flex justify-between items-center p-4 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-bell text-sm"></i></span>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900" data-key="notif_modal_title">Notifications</h3>
+            <p class="text-[11px] text-slate-400" data-key="notif_modal_sub">Fee reminders, test results, notices &amp; attendance alerts</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-parent-notifications')" aria-label="Close notifications" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="modal-notif-enable-bar" class="hidden px-4 pt-3">
+        <button type="button" onclick="enableParentPushNotifications()" class="w-full py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-sm flex items-center justify-center gap-2"><i class="fa-solid fa-bell"></i> <span>Turn On Phone Notifications</span></button>
+      </div>
+      <div id="parent-notifications-list" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <div id="modal-kid-select" role="dialog" aria-modal="true" onclick="if(event.target===this) closeModal('modal-kid-select')" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6">
+      <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-100">
+        <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-child text-indigo-600 mr-1.5"></i> <span data-key="modal_kid_title">Student Mode Select Karein</span></h3>
+        <button type="button" onclick="closeModal('modal-kid-select')" aria-label="Close modal" class="text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-600 mb-4" data-key="modal_kid_desc">Select karein ke kon sa bacha mobile use karega. Fees ki maloomat lock rahengi.</p>
+      <div id="kid-select-buttons" class="space-y-2.5"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentFamilyData = null;
+    let selectedStudentIndex = 0;
+    let activeKidModeStudent = null;
+    let currentChildAttendanceRecords = [];
+    let parentAttYear = new Date().getFullYear();
+    let parentAttMonth = new Date().getMonth();
+    let currentLang = localStorage.getItem("pearl_lang") || "ur";
+
+    const PARENT_LOGGED_IN_KEY = "pearl_parent_logged_in";
+    const PARENT_CACHE_STORAGE_KEY = "pearl_parent_cache";
+
+    function shiftParentAttMonth(delta) {
+      parentAttMonth += delta;
+      if (parentAttMonth < 0) { parentAttMonth = 11; parentAttYear -= 1; }
+      if (parentAttMonth > 11) { parentAttMonth = 0; parentAttYear += 1; }
+      renderParentAttendanceCalendar();
+    }
+
+    function renderParentAttendanceCalendar() {
+      const container = document.getElementById("child-attendance-list");
+      const summaryEl = document.getElementById("child-attendance-summary");
+      const labelEl = document.getElementById("parent-att-month-label");
+      if (!container || !labelEl) return;
+
+      const monthDate = new Date(parentAttYear, parentAttMonth, 1);
+      labelEl.innerText = monthDate.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+
+      const ymPrefix = `${parentAttYear}-${String(parentAttMonth + 1).padStart(2, "0")}`;
+      const recordMap = {};
+      let presentCount = 0, absentCount = 0, leaveCount = 0;
+      for (const row of currentChildAttendanceRecords) {
+        const dstr = String(row.attendance_date || "");
+        if (dstr.startsWith(ymPrefix)) {
+          recordMap[dstr] = row.status;
+          if (row.status === "PRESENT") presentCount++;
+          else if (row.status === "ABSENT") absentCount++;
+          else if (row.status === "LEAVE") leaveCount++;
+        }
+      }
+      const totalMarked = presentCount + absentCount;
+      const anyRecords = totalMarked + leaveCount;
+      const pct = totalMarked ? Math.round((presentCount / totalMarked) * 100) : null;
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Present: ${presentCount}</span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold border border-rose-200"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Absents: ${absentCount}</span>
+          ${leaveCount > 0 ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold border border-amber-200"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Leave: ${leaveCount}</span>` : ""}
+          ${pct !== null ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold">${pct}%</span>` : ""}
+        `;
+      }
+
+      const daysInMonth = new Date(parentAttYear, parentAttMonth + 1, 0).getDate();
+      const startOffset = (monthDate.getDay() + 6) % 7;
+      const weekdays = ["M", "T", "W", "T", "F", "S", "S"];
+      let cells = weekdays.map((w, idx) => `<div class="text-center text-[10px] font-bold pb-1 ${idx === 6 ? "text-amber-600" : "text-slate-400"}">${w}</div>`).join("");
+      for (let i = 0; i < startOffset; i++) cells += `<div></div>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dstr = `${ymPrefix}-${String(day).padStart(2, "0")}`;
+        const status = recordMap[dstr];
+        const isSun = new Date(parentAttYear, parentAttMonth, day).getDay() === 0;
+        let cls = "bg-slate-50 text-slate-400 border border-slate-100";
+        let title = `${dstr}: Not marked`;
+        if (status === "PRESENT") { cls = "bg-emerald-500 text-white font-extrabold shadow-sm"; title = `${dstr}: Present`; }
+        else if (status === "LEAVE") { cls = "bg-amber-400 text-amber-950 font-extrabold shadow-sm"; title = `${dstr}: Leave / Off`; }
+        else if (status === "ABSENT") { cls = "bg-rose-500 text-white font-extrabold shadow-sm"; title = `${dstr}: Absent`; }
+        else if (isSun) { cls = "bg-amber-50/50 text-amber-400 border border-amber-100/60"; title = `${dstr}: Sunday`; }
+        const sunDot = (isSun && status) ? `<span class="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-300"></span>` : "";
+        cells += `<div title="${title}" class="relative h-8 rounded-lg flex items-center justify-center text-[11px] ${cls}">${day}${sunDot}</div>`;
+      }
+
+      container.innerHTML = `<div class="grid grid-cols-7 gap-1.5 p-2.5 rounded-xl bg-white border border-slate-200">${cells}</div>${anyRecords === 0 ? `<p class="text-[11px] text-slate-400 text-center mt-2">No attendance marked in this month yet.</p>` : ""}`;
+    }
+
+    const translations = {
+      en: {
+        portal_subtitle: "Parent & Student Mobile Portal",
+        label_phone: "Registered Mobile Number",
+        label_password: "Password",
+        password_hint: "Collect password from academy administration.",
+        btn_login: "Login (Access Family Portal)",
+        family_badge: "Family Account",
+        btn_student_mode: "Student Mode",
+        fee_title: "Monthly Tuition Fee",
+        cash_fee_label: "Cash Fee:",
+        online_fee_label: "Online Payment:",
+        due_label: "Due Date:",
+        pay_online_btn: "Pay Online",
+        copy_btn: "Copy",
+        tid_label: "Payment Transaction ID (TID):",
+        btn_submit_tid: "Submit Payment Verification",
+        children_heading: "Enrolled Children",
+        attendance_heading: "Attendance",
+        quizzes_heading: "Quizzes & Test Results",
+        notices_heading: "Academy Notice Board",
+        kid_safe_badge: "Student Portal (Safe Mode)",
+        btn_exit_pin: "Exit (PIN)",
+        kid_banner: "Fee & billing records are locked in safe mode.",
+        my_subjects_label: "My Subjects:",
+        my_scores_heading: "My Test Scores & Feedback",
+        class_notices_heading: "Class Notices",
+        modal_kid_title: "Switch to Student Mode",
+        modal_kid_desc: "Select which child will be using this phone. Financial details will be locked.",
+        notif_modal_title: "Notifications",
+        notif_modal_sub: "Fee reminders, test results, notices & attendance alerts"
+      },
+      ur: {
+        portal_subtitle: "Walidain Aur Bachon Ka Mobile Portal",
+        label_phone: "Apna Mobile Number Likhein",
+        label_password: "Apna Password Likhein",
+        password_hint: "Password academy administration se hasil karein.",
+        btn_login: "Portal Kholein (Login)",
+        family_badge: "Family Account",
+        btn_student_mode: "Student Mode",
+        fee_title: "Mahana Tuition Fees",
+        cash_fee_label: "Cash Fee:",
+        online_fee_label: "Online Payment:",
+        due_label: "Due Date:",
+        pay_online_btn: "Online Fees Bhejein",
+        copy_btn: "Copy Karein",
+        tid_label: "Payment ki Transaction ID (TID) yahan likhein:",
+        btn_submit_tid: "Payment Proof Jama Karein",
+        children_heading: "Students",
+        attendance_heading: "Attendance",
+        quizzes_heading: "Test Aur Marks Ka Record",
+        notices_heading: "Academy Notice Board",
+        kid_safe_badge: "Student Portal (Safe Mode)",
+        btn_exit_pin: "Exit Karein (PIN)",
+        kid_banner: "Fees aur paison ki maloomat bache se chupai gai hai.",
+        my_subjects_label: "Mere Mazameen (Subjects):",
+        my_scores_heading: "Mere Test Marks Aur Results",
+        class_notices_heading: "Class Ke Zaroori Notices",
+        modal_kid_title: "Student Mode Select Karein",
+        modal_kid_desc: "Select karein ke kon sa bacha mobile use karega. Fees ki maloomat lock rahengi.",
+        notif_modal_title: "Notifications",
+        notif_modal_sub: "Fees, test results, notices aur attendance alerts"
+      }
+    };
+
+    function toggleLanguage() {
+      currentLang = currentLang === "en" ? "ur" : "en";
+      localStorage.setItem("pearl_lang", currentLang);
+      applyLanguage(currentLang);
+    }
+
+    function applyLanguage(lang) {
+      const dict = translations[lang] || translations.ur;
+      document.querySelectorAll("[data-key]").forEach(el => {
+        const k = el.getAttribute("data-key");
+        if (dict[k]) el.innerText = dict[k];
+      });
+      document.getElementById("lang-flag").innerText = lang === "ur" ? "🇵🇰" : "🇬🇧";
+      document.getElementById("lang-btn-text").innerText = lang === "ur" ? "Roman Urdu" : "English";
+      if (currentFamilyData) updateFeeBadgeText();
+    }
+
+    function togglePasswordVisibility(id) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function showParentLoginScreen() {
+      currentFamilyData = null;
+      selectedStudentIndex = 0;
+      lastLoadedChildId = null;
+      activeKidModeStudent = null;
+      currentChildAttendanceRecords = [];
+      parentNotificationsList = [];
+      try {
+        localStorage.removeItem(PARENT_LOGGED_IN_KEY);
+        localStorage.removeItem(PARENT_CACHE_STORAGE_KEY);
+        Object.keys(localStorage).forEach(k => {
+          if (k.startsWith("pearl_notif_seen_") || k.startsWith("pearl_child_cache_")) localStorage.removeItem(k);
+        });
+      } catch (_) {}
+      ["parent-name-display", "child-card-name", "child-card-school", "child-card-class", "child-card-hall"].forEach(id => {
+        const el = document.getElementById(id); if (el) el.innerText = "";
+      });
+      ["sibling-tabs-bar", "child-attendance-summary", "child-attendance-list", "child-quiz-list", "parent-notice-feed", "parent-notifications-list"].forEach(id => {
+        const el = document.getElementById(id); if (el) el.innerHTML = "";
+      });
+      document.getElementById("parent-notif-badge")?.classList.add("hidden");
+      document.getElementById("modal-push-nudge")?.classList.add("hidden");
+      document.getElementById("modal-parent-notifications")?.classList.add("hidden");
+      document.getElementById("view-splash")?.classList.add("hidden");
+      document.getElementById("view-parent-dashboard")?.classList.add("hidden");
+      document.getElementById("view-kid-mode")?.classList.add("hidden");
+      document.getElementById("view-login")?.classList.remove("hidden");
+    }
+
+    async function handleParentLogin(e) {
+      if (e) e.preventDefault();
+      const phone = document.getElementById("login-phone").value.trim();
+      const password = document.getElementById("login-password").value.trim();
+      if (!phone || !password) {
+        alert("Baraye meharbani mobile number aur password dono darj karein.");
+        return;
+      }
+      try {
+        const res = await fetch("/api/parent/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ phone, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          currentFamilyData = data;
+          try {
+            localStorage.setItem(PARENT_LOGGED_IN_KEY, "1");
+            localStorage.setItem(PARENT_CACHE_STORAGE_KEY, JSON.stringify(data));
+          } catch (_) {}
+          const pwEl = document.getElementById("login-password");
+          if (pwEl) pwEl.value = "";
+          showParentDashboard({});
+        } else {
+          alert(data.error || "Ghalat details! Baraye meharbani check karein.");
+        }
+      } catch (err) {
+        alert("Server se rabta nahi ho saka.");
+      }
+    }
+
+    function retryFromSplash() {
+      document.getElementById("splash-offline-retry")?.classList.add("hidden");
+      const statusTxt = document.getElementById("splash-status-text");
+      if (statusTxt) statusTxt.innerText = "Connecting to Pearl Academy...";
+      refreshParentSession(false);
+    }
+
+    async function refreshParentSession(isBackground = false) {
+      const syncBanner = document.getElementById("sync-status-banner");
+      let syncTimer = null;
+      if (isBackground && syncBanner && navigator.onLine) {
+        syncTimer = setTimeout(() => syncBanner.classList.remove("hidden"), 1200);
+      }
+      try {
+        const res = await fetch("/api/parent/session", { credentials: "same-origin" });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.family) {
+          currentFamilyData = data;
+          try {
+            localStorage.setItem(PARENT_LOGGED_IN_KEY, "1");
+            localStorage.setItem(PARENT_CACHE_STORAGE_KEY, JSON.stringify(data));
+          } catch (_) {}
+          showParentDashboard({ isRefresh: isBackground && !document.getElementById("view-parent-dashboard")?.classList.contains("hidden") });
+          return true;
+        }
+        if (res.status === 401 || res.status === 404) showParentLoginScreen();
+      } catch (_) {
+        if (!currentFamilyData) {
+          const statusTxt = document.getElementById("splash-status-text");
+          if (statusTxt) statusTxt.innerText = "Offline";
+          document.getElementById("splash-offline-retry")?.classList.remove("hidden");
+        }
+      } finally {
+        if (syncTimer) clearTimeout(syncTimer);
+        if (syncBanner) syncBanner.classList.add("hidden");
+      }
+      return false;
+    }
+
+    async function clearSwPrivateCache(role = "parent") {
+      try {
+        if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) return;
+        await new Promise((resolve) => {
+          const ch = new MessageChannel();
+          const timer = setTimeout(resolve, 400);
+          ch.port1.onmessage = () => { clearTimeout(timer); resolve(); };
+          navigator.serviceWorker.controller.postMessage({ type: "CLEAR_PRIVATE_CACHE", role }, [ch.port2]);
+        });
+      } catch (_) {}
+    }
+
+    function _fetchWithTimeout(url, opts = {}, timeoutMs = 2500) {
+      if (typeof AbortController === "undefined") return fetch(url, opts);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    }
+
+    async function logout() {
+      try {
+        if ("serviceWorker" in navigator && "PushManager" in window) {
+          const reg = await navigator.serviceWorker.getRegistration("/") || await Promise.race([
+            navigator.serviceWorker.ready,
+            new Promise((r) => setTimeout(() => r(null), 1000))
+          ]);
+          const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+          if (sub) {
+            await _fetchWithTimeout("/api/parent/push/unsubscribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "same-origin",
+              body: JSON.stringify({ endpoint: sub.endpoint }),
+            }, 2500).catch(() => {});
+            await sub.unsubscribe().catch(() => {});
+          }
+        }
+      } catch (_) {}
+
+      await _fetchWithTimeout("/api/parent/logout", { method: "POST", credentials: "same-origin" }, 2500).catch(() => {});
+      await clearSwPrivateCache("parent");
+      pushNudgeShownThisLoad = false;
+      showParentLoginScreen();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      applyLanguage(currentLang);
+      document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          ["modal-push-nudge", "modal-parent-notifications", "modal-kid-select"].forEach(id => document.getElementById(id)?.classList.add("hidden"));
+        }
+      });
+
+      let lastReconnectRefresh = 0;
+      const updateOnlineBanner = () => {
+        document.getElementById("offline-status-banner")?.classList.toggle("hidden", navigator.onLine);
+      };
+      updateOnlineBanner();
+      window.addEventListener("online", () => {
+        updateOnlineBanner();
+        const now = Date.now();
+        if (now - lastReconnectRefresh > 3000) {
+          lastReconnectRefresh = now;
+          if (currentFamilyData || localStorage.getItem(PARENT_LOGGED_IN_KEY) === "1") refreshParentSession(true);
+        }
+      });
+      window.addEventListener("offline", updateOnlineBanner);
+
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+
+      try {
+        if (localStorage.getItem(PARENT_LOGGED_IN_KEY) === "1") {
+          const cachedRaw = localStorage.getItem(PARENT_CACHE_STORAGE_KEY);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached && cached.family) {
+              currentFamilyData = cached;
+              showParentDashboard({ fromCache: true });
+            }
+          }
+          refreshParentSession(true);
+        }
+      } catch (_) {}
+    });
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      return Uint8Array.from([...rawData].map(char => char.charCodeAt(0)));
+    }
+
+    function detectPlatformEnv() {
+      const ua = navigator.userAgent || "";
+      const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isAndroid = /android/i.test(ua);
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const isInAppBrowser = /WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|Snapchat|BytedanceWebview|musical_ly|; wv\)/i.test(ua);
+      const isIOSSafari = isIOS && /safari/i.test(ua) && !/crios|fxios|edgios|opios|duckduckgo/i.test(ua) && !isInAppBrowser;
+      const isIOSOtherBrowser = isIOS && !isIOSSafari && !isInAppBrowser;
+      const supportsPush = ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+      return { isIOS, isAndroid, isStandalone, isInAppBrowser, isIOSSafari, isIOSOtherBrowser, supportsPush };
+    }
+
+    function copyPortalLink() {
+      const url = window.location.origin + "/parent";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => alert("App link copied!")).catch(() => prompt("Copy this link:", url));
+      } else {
+        prompt("Copy this link:", url);
+      }
+    }
+
+    async function getReadyServiceWorker(timeoutMs = 6000) {
+      if (!("serviceWorker" in navigator)) return null;
+      let reg = await navigator.serviceWorker.getRegistration("/");
+      if (!reg) reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => null);
+      if (!reg) return null;
+      return await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(reg), timeoutMs))]);
+    }
+
+    function keysMatchVapid(sub, publicKeyBase64) {
+      try {
+        const rawKey = sub && sub.options && sub.options.applicationServerKey;
+        if (!rawKey || !publicKeyBase64) return true;
+        const current = new Uint8Array(rawKey);
+        const expected = urlBase64ToUint8Array(publicKeyBase64);
+        if (current.length !== expected.length) return false;
+        for (let i = 0; i < current.length; i++) if (current[i] !== expected[i]) return false;
+        return true;
+      } catch (_) { return true; }
+    }
+
+    function dismissPushNudge() {
+      try { localStorage.setItem("pearl_push_nudge_dismissed_at", String(Date.now())); } catch (_) {}
+      closeModal("modal-push-nudge");
+    }
+
+    function _canAutoShowPushNudge() {
+      try {
+        const dismissedAt = Number(localStorage.getItem("pearl_push_nudge_dismissed_at") || "0");
+        if (dismissedAt && (Date.now() - dismissedAt) < 7 * 24 * 60 * 60 * 1000) return false;
+      } catch (_) {}
+      return true;
+    }
+
+    let pushNudgeShownThisLoad = false;
+
+    function updateInstallAndBrowserGuides() {
+      const env = detectPlatformEnv();
+      const inAppEl = document.getElementById("inapp-browser-banner");
+      const inAppTitle = document.getElementById("inapp-browser-title");
+      const inAppSteps = document.getElementById("inapp-browser-steps");
+      const iosGuide = document.getElementById("ios-install-guide");
+      const iosTitle = document.getElementById("ios-guide-title");
+      const iosSub = document.getElementById("ios-guide-sub");
+      const iosCopyBtn = document.getElementById("ios-copy-link-btn");
+      const pwaBanner = document.getElementById("pwa-install-banner");
+
+      inAppEl?.classList.add("hidden");
+      iosGuide?.classList.add("hidden");
+      pwaBanner?.classList.add("hidden");
+      if (env.isStandalone) return env;
+
+      if (env.isInAppBrowser) {
+        if (inAppEl) {
+          if (env.isIOS) {
+            if (inAppTitle) inAppTitle.textContent = "Open in Safari to Install & Get Notifications";
+            if (inAppSteps) inAppSteps.innerHTML = "WhatsApp/in-app browser mein install aur notifications kaam nahi karte. <b>Open in Safari</b> dabain ya link copy karke Safari mein kholein.";
+          } else {
+            if (inAppTitle) inAppTitle.textContent = "Open in Chrome to Install & Get Notifications";
+            if (inAppSteps) inAppSteps.innerHTML = "WhatsApp/in-app browser mein install aur notifications kaam nahi karte. Upar <b>3 dots (⋮) → Open in Chrome</b> dabain.";
+          }
+          inAppEl.classList.remove("hidden");
+        }
+        return env;
+      }
+
+      if (env.isIOS) {
+        if (iosGuide) {
+          if (env.isIOSOtherBrowser) {
+            if (iosTitle) iosTitle.textContent = "Open in Safari for iPhone Notifications";
+            if (iosSub) iosSub.textContent = "iPhone par notifications sirf Safari se Home Screen install karne par chalti hain:";
+            iosCopyBtn?.classList.remove("hidden");
+          } else {
+            if (iosTitle) iosTitle.textContent = "Install Pearl Academy App on iPhone";
+            if (iosSub) iosSub.textContent = "iPhone par notifications ke liye app ko Home Screen par add karein:";
+            iosCopyBtn?.classList.add("hidden");
+          }
+          iosGuide.classList.remove("hidden");
+        }
+        return env;
+      }
+
+      if (pwaBanner) pwaBanner.classList.remove("hidden");
+      return env;
+    }
+
+    async function checkPushNotificationBanner() {
+      const env = updateInstallAndBrowserGuides();
+      const banner = document.getElementById("push-optin-banner");
+      const titleEl = document.getElementById("push-banner-title");
+      const bodyEl = document.getElementById("push-banner-body");
+      const btnEl = document.getElementById("push-banner-btn");
+      const nudge = document.getElementById("modal-push-nudge");
+      const modalEnableBar = document.getElementById("modal-notif-enable-bar");
+      if (!banner) return;
+
+      if (env.isInAppBrowser || (env.isIOS && !env.isStandalone)) {
+        banner.classList.add("hidden");
+        nudge?.classList.add("hidden");
+        modalEnableBar?.classList.add("hidden");
+        return;
+      }
+
+      if (!env.supportsPush) {
+        banner.classList.remove("hidden");
+        modalEnableBar?.classList.add("hidden");
+        if (titleEl) titleEl.textContent = "Notifications Not Supported Here";
+        if (bodyEl) bodyEl.textContent = env.isIOS ? "iOS 16.4 ya naya version zaroori hai." : "Baraye meharbani Google Chrome use karein.";
+        btnEl?.classList.add("hidden");
+        return;
+      }
+
+      if (Notification.permission === "granted") {
+        let verifiedInDb = false;
+        try {
+          const reg = await getReadyServiceWorker();
+          const existingSub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+          if (existingSub && existingSub.endpoint) {
+            const stRes = await fetch("/api/parent/push/status", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "same-origin",
+              body: JSON.stringify({ endpoint: existingSub.endpoint }),
+            });
+            const stData = stRes.ok ? await stRes.json().catch(() => ({})) : {};
+            verifiedInDb = (stData.subscribed && keysMatchVapid(existingSub, stData.public_key))
+              ? true
+              : await syncParentPushSubscription(stData.public_key || null).catch(() => false);
+          } else {
+            verifiedInDb = await syncParentPushSubscription().catch(() => false);
+          }
+        } catch (_) { verifiedInDb = false; }
+
+        if (verifiedInDb) {
+          banner.classList.add("hidden");
+          nudge?.classList.add("hidden");
+          modalEnableBar?.classList.add("hidden");
+        } else {
+          if (titleEl) titleEl.textContent = "Enable Notifications";
+          if (bodyEl) bodyEl.textContent = "Notifications sync nahi ho sakin — dobara tap karke active karein.";
+          btnEl?.classList.remove("hidden");
+          banner.classList.remove("hidden");
+          modalEnableBar?.classList.remove("hidden");
+        }
+        return;
+      }
+
+      if (Notification.permission === "default") {
+        if (titleEl) titleEl.textContent = "Enable Notifications";
+        if (bodyEl) bodyEl.textContent = "Attendance, test results aur zaroori notices ke liye Enable karein.";
+        btnEl?.classList.remove("hidden");
+        banner.classList.remove("hidden");
+        modalEnableBar?.classList.remove("hidden");
+        if (nudge && !pushNudgeShownThisLoad && _canAutoShowPushNudge()) {
+          pushNudgeShownThisLoad = true;
+          setTimeout(() => { if (Notification.permission === "default") nudge.classList.remove("hidden"); }, 500);
+        }
+        return;
+      }
+
+      const deniedSteps = env.isIOS
+        ? "Notifications blocked hain. <b>iPhone Settings → Notifications → Pearl → Allow Notifications</b> ON karein."
+        : "Notifications blocked hain. Chrome mein upar <b>lock/tune icon → Permissions → Notifications → Allow</b> karein.";
+      if (titleEl) titleEl.textContent = "Notifications Blocked — How to Enable";
+      if (bodyEl) bodyEl.innerHTML = deniedSteps;
+      btnEl?.classList.add("hidden");
+      banner.classList.remove("hidden");
+      modalEnableBar?.classList.add("hidden");
+    }
+
+    async function syncParentPushSubscription(knownPublicKey = null) {
+      if (!currentFamilyData?.family?.id) return false;
+      let publicKey = knownPublicKey;
+      if (!publicKey) {
+        const keyRes = await fetch("/api/parent/push/public-key", { credentials: "same-origin" });
+        const keyData = await keyRes.json().catch(() => ({}));
+        if (!keyData.enabled || !keyData.public_key) return false;
+        publicKey = keyData.public_key;
+      }
+      const reg = await getReadyServiceWorker();
+      if (!reg || !reg.pushManager) return false;
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && !keysMatchVapid(sub, publicKey)) {
+        await sub.unsubscribe().catch(() => {});
+        sub = null;
+      }
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey)
+        });
+      }
+      const res = await fetch("/api/parent/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ family_id: currentFamilyData.family.id, subscription: sub.toJSON() })
+      });
+      return res.ok;
+    }
+
+    let parentNotificationsList = [];
+    async function loadParentNotifications() {
+      const fid = currentFamilyData?.family?.id;
+      if (!fid) return;
+      try {
+        const res = await fetch(`/api/parent/notifications?family_id=${encodeURIComponent(fid)}`, { credentials: "same-origin" });
+        if (!res.ok) return;
+        const data = await res.json();
+        parentNotificationsList = Array.isArray(data.notifications) ? data.notifications : [];
+        updateParentNotifBadge();
+      } catch (_) {}
+    }
+
+    function _parseNotifTs(ts) {
+      const ms = Date.parse(String(ts || ""));
+      return Number.isFinite(ms) ? ms : 0;
+    }
+
+    function updateParentNotifBadge() {
+      const badge = document.getElementById("parent-notif-badge");
+      const fid = currentFamilyData?.family?.id;
+      if (!badge || !fid) return;
+      const lastSeenMs = _parseNotifTs(localStorage.getItem(`pearl_notif_seen_${fid}`) || "");
+      const unread = parentNotificationsList.filter(n => !lastSeenMs || _parseNotifTs(n.created_at) > lastSeenMs).length;
+      if (unread > 0) {
+        badge.innerText = unread > 9 ? "9+" : String(unread);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    async function openParentNotifications() {
+      const modal = document.getElementById("modal-parent-notifications");
+      const listEl = document.getElementById("parent-notifications-list");
+      modal.classList.remove("hidden");
+      listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Loading notifications...</p>`;
+      await loadParentNotifications();
+      const fid = currentFamilyData?.family?.id;
+      if (fid && parentNotificationsList.length) {
+        const latestMs = Math.max(...parentNotificationsList.map(n => _parseNotifTs(n.created_at)), Date.now());
+        localStorage.setItem(`pearl_notif_seen_${fid}`, new Date(latestMs).toISOString());
+        updateParentNotifBadge();
+      }
+      if (!parentNotificationsList.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">${currentLang === "ur" ? "Abhi koi notification nahi hai." : "No notifications yet."}</p>`;
+        return;
+      }
+      listEl.innerHTML = parentNotificationsList.map(n => {
+        const iconWrap = n.kind === "fee" ? "bg-amber-100 text-amber-700" : n.kind === "absent" ? "bg-rose-100 text-rose-700" : n.kind === "quiz" ? "bg-indigo-100 text-indigo-700" : "bg-blue-100 text-blue-700";
+        const icon = n.kind === "fee" ? "fa-receipt" : n.kind === "absent" ? "fa-user-xmark" : n.kind === "quiz" ? "fa-award" : "fa-bullhorn";
+        const dateLabel = n.created_at ? new Date(n.created_at).toLocaleDateString("en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start gap-3">
+            <span class="w-8 h-8 rounded-lg ${iconWrap} flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid ${icon} text-xs"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-xs font-extrabold text-slate-900">${escapeHtml(n.title || "")}</p>
+                <span class="text-[10px] text-slate-400 whitespace-nowrap shrink-0">${escapeHtml(dateLabel)}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(n.body || "")}</p>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function enableParentPushNotifications() {
+      const env = detectPlatformEnv();
+      if (!env.supportsPush) { checkPushNotificationBanner(); return; }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") { await checkPushNotificationBanner(); return; }
+        const ok = await syncParentPushSubscription();
+        if (ok) {
+          document.getElementById("push-optin-banner")?.classList.add("hidden");
+          document.getElementById("modal-push-nudge")?.classList.add("hidden");
+          document.getElementById("modal-notif-enable-bar")?.classList.add("hidden");
+          try {
+            const reg = await getReadyServiceWorker();
+            const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+            if (sub) {
+              fetch("/api/parent/push/test-self", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify({ subscription: sub.toJSON(), url: "/parent" }),
+              }).catch(() => {});
+            }
+          } catch (_) {}
+          alert("Notifications enabled! Ab aapko zaroori academy updates milenge.");
+        } else {
+          alert("Notifications save nahi ho sakin. Internet check karke dobara Enable dabain.");
+          await checkPushNotificationBanner();
+        }
+      } catch (err) {
+        alert("Notifications enable nahi ho sakin (HTTPS aur Chrome/Safari zaroori hai).");
+        await checkPushNotificationBanner();
+      }
+    }
+
+    function renderParentPaymentMethods(settings, amountDue) {
+      const listEl = document.getElementById("parent-payment-accounts-list");
+      const selEl = document.getElementById("parent-pay-method");
+      const sectionEl = document.getElementById("online-payment-section");
+      const onlineRow = document.getElementById("fee-online-row");
+      const surchargeNotice = document.getElementById("fee-surcharge-notice");
+      let methods = Array.isArray(settings?.payment_methods) ? settings.payment_methods.filter(m => m && m.enabled !== false && m.account_number) : [];
+      if (!methods.length && settings?.jazzcash_number) {
+        methods.push({
+          id: "JAZZCASH",
+          label: "JazzCash",
+          account_title: settings.jazzcash_title || "Pearl Academy",
+          account_number: settings.jazzcash_number,
+          extra_fee: Number(settings.online_extra_fee || 0),
+        });
+      }
+      if (!methods.length) {
+        sectionEl?.classList.add("hidden");
+        onlineRow?.classList.add("hidden");
+        surchargeNotice?.classList.add("hidden");
+        return;
+      }
+      sectionEl?.classList.remove("hidden");
+      onlineRow?.classList.remove("hidden");
+      const defaultExtra = Number(methods[0].extra_fee ?? settings?.online_extra_fee ?? 0);
+      document.getElementById("fee-online-amount").innerText = `Rs. ${amountDue + defaultExtra}`;
+      document.getElementById("fee-surcharge-tag").innerText = defaultExtra;
+      surchargeNotice?.classList.toggle("hidden", defaultExtra <= 0);
+
+      if (listEl) {
+        listEl.innerHTML = methods.map((m, idx) => {
+          const extra = Number(m.extra_fee || 0);
+          return `
+            <div class="bg-amber-50 p-3 rounded-xl border border-amber-200 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-amber-900">${escapeHtml(m.label)} ${extra > 0 ? `<span class="text-[10px] font-semibold text-amber-700">(+Rs. ${extra})</span>` : ""}</p>
+                <p class="text-xs text-amber-800 font-extrabold tracking-tight" id="disp-pay-num-${idx}">${escapeHtml(m.account_number)}</p>
+                <p class="text-[10px] text-amber-700 truncate">${escapeHtml(m.account_title || "Pearl Academy")}</p>
+              </div>
+              <button type="button" onclick="copyText('disp-pay-num-${idx}')" class="text-[11px] font-bold text-amber-800 bg-amber-200/70 hover:bg-amber-200 px-3 py-1.5 rounded-lg flex items-center space-x-1 shrink-0">
+                <i class="fa-regular fa-copy"></i> <span>Copy</span>
+              </button>
+            </div>`;
+        }).join("");
+      }
+      if (selEl) {
+        selEl.innerHTML = methods.map(m => `<option value="${escapeHtml(m.label)}" data-extra="${Number(m.extra_fee || 0)}">${escapeHtml(m.label)}</option>`).join("");
+        selEl.onchange = () => {
+          const opt = selEl.options[selEl.selectedIndex];
+          const extra = Number(opt?.getAttribute("data-extra") || 0);
+          document.getElementById("fee-online-amount").innerText = `Rs. ${amountDue + extra}`;
+          document.getElementById("fee-surcharge-tag").innerText = extra;
+          surchargeNotice?.classList.toggle("hidden", extra <= 0);
+        };
+      }
+    }
+
+    function showParentDashboard(opts = {}) {
+      document.getElementById("view-splash")?.classList.add("hidden");
+      document.getElementById("view-login").classList.add("hidden");
+      document.getElementById("view-kid-mode").classList.add("hidden");
+      document.getElementById("view-parent-dashboard").classList.remove("hidden");
+
+      const fam = currentFamilyData.family;
+      const fee = currentFamilyData.fee_info;
+      if (!opts.fromCache) {
+        checkPushNotificationBanner();
+        loadParentNotifications();
+      } else {
+        updateInstallAndBrowserGuides();
+      }
+      const settings = currentFamilyData.settings || {};
+      const partialPayment = fee.status === "PARTIALLY_PAID";
+      const amountDue = partialPayment ? fee.balance_due : fee.base_fee;
+
+      document.getElementById("parent-name-display").innerText = fam.guardian_name;
+      document.getElementById("fee-card-month").innerText = fee.month_year;
+      document.getElementById("fee-cash-amount").innerText = `Rs. ${amountDue}`;
+      const dNum = Number(fee.due_day) || 5;
+      const dSuf = (dNum % 100 >= 11 && dNum % 100 <= 13) ? "th" : (({ 1: "st", 2: "nd", 3: "rd" })[dNum % 10] || "th");
+      document.getElementById("fee-due-day").innerText = `${dNum}${dSuf} of every month`;
+
+      updateFeeBadgeText();
+      renderParentPaymentMethods(settings, amountDue);
+      renderSiblingTabs(Boolean(opts.isRefresh));
+      renderParentNotices();
+    }
+
+    function updateFeeBadgeText() {
+      if (!currentFamilyData) return;
+      const fee = currentFamilyData.fee_info;
+      const badge = document.getElementById("fee-status-badge");
+      if (fee.status === "PAID") {
+        badge.className = "px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800";
+        badge.innerText = currentLang === "ur" ? "Fees Jama Ho Chuki Hai" : "Paid (" + (fee.payment_method || "CASH") + ")";
+      } else if (fee.is_overdue) {
+        badge.className = "px-3 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 animate-pulse";
+        badge.innerText = currentLang === "ur" ? `${fee.days_overdue} Din Se Overdue!` : `Overdue by ${fee.days_overdue} days`;
+      } else if (fee.status === "PARTIALLY_PAID") {
+        badge.className = "px-3 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-800";
+        badge.innerText = currentLang === "ur" ? "Kuch Fees Jama Ho Chuki Hai" : "Partially Paid";
+      } else if (fee.status === "VERIFICATION_PENDING") {
+        badge.className = "px-3 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-800";
+        badge.innerText = currentLang === "ur" ? "Tasdeeq Baqi Hai" : "Verification Pending";
+      } else {
+        badge.className = "px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800";
+        badge.innerText = currentLang === "ur" ? "Fees Submit Karwayen" : "Payment Due";
+      }
+      const balanceNotice = document.getElementById("fee-balance-notice");
+      balanceNotice.classList.toggle("hidden", fee.status !== "PARTIALLY_PAID");
+      balanceNotice.innerText = `Paid: Rs. ${fee.amount_paid || 0} · Remaining: Rs. ${fee.balance_due || 0}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    let lastLoadedChildId = null;
+    let childDetailsReqSeq = 0;
+    let childDetailsAbortCtrl = null;
+
+    function renderSiblingTabs(skipReloadIfSame = false) {
+      const students = currentFamilyData.students || [];
+      document.getElementById("siblings-count-label").innerText = students.length === 1 ? "1 Student" : `${students.length} Siblings`;
+      const bar = document.getElementById("sibling-tabs-bar");
+      if (students.length === 0) {
+        bar.innerHTML = `<p class="text-xs text-slate-400">No children linked to this family.</p>`;
+        return;
+      }
+      if (selectedStudentIndex >= students.length) selectedStudentIndex = 0;
+      bar.innerHTML = students.map((s, idx) => `
+        <button onclick="selectChild(${idx})" class="child-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${idx === selectedStudentIndex ? "active" : "bg-slate-200 text-slate-700"}">
+          ${escapeHtml(s.name)} <span class="text-[10px] opacity-80">(${escapeHtml(s.class_level)})</span>
+        </button>`).join("");
+      const activeStudent = students[selectedStudentIndex];
+      if (!skipReloadIfSame || activeStudent.id !== lastLoadedChildId) loadSelectedChildDetails(activeStudent);
+    }
+
+    function selectChild(idx) { selectedStudentIndex = idx; renderSiblingTabs(false); }
+    function retryLoadCurrentChild() {
+      const activeStudent = (currentFamilyData?.students || [])[selectedStudentIndex];
+      if (activeStudent) loadSelectedChildDetails(activeStudent);
+    }
+
+    async function loadSelectedChildDetails(student) {
+      if (!student) return;
+      const reqSeq = ++childDetailsReqSeq;
+      if (childDetailsAbortCtrl) { try { childDetailsAbortCtrl.abort(); } catch (_) {} }
+      childDetailsAbortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+
+      lastLoadedChildId = student.id;
+      document.getElementById("child-card-name").innerText = student.name;
+      document.getElementById("child-card-school").innerText = student.school_name || "Pearl Academy";
+      document.getElementById("child-card-class").innerText = student.class_level;
+      document.getElementById("child-card-hall").innerText = student.hall_name || "Primary";
+
+      const attContainer = document.getElementById("child-attendance-list");
+      const summaryEl = document.getElementById("child-attendance-summary");
+      const quizContainer = document.getElementById("child-quiz-list");
+      const childCacheKey = `pearl_child_cache_${student.id}`;
+
+      const renderChildPayload = (data) => {
+        currentChildAttendanceRecords = Array.isArray(data.attendance) ? data.attendance : [];
+        const now = new Date();
+        parentAttYear = now.getFullYear();
+        parentAttMonth = now.getMonth();
+        const currentPrefix = `${parentAttYear}-${String(parentAttMonth + 1).padStart(2, "0")}`;
+        const hasCurrentMonth = currentChildAttendanceRecords.some(a => String(a.attendance_date || "").startsWith(currentPrefix));
+        if (!hasCurrentMonth && currentChildAttendanceRecords.length > 0) {
+          const latest = String(currentChildAttendanceRecords[0].attendance_date || "").split("-").map(Number);
+          if (latest.length === 3 && !isNaN(latest[0]) && !isNaN(latest[1])) {
+            parentAttYear = latest[0];
+            parentAttMonth = latest[1] - 1;
+          }
+        }
+        renderParentAttendanceCalendar();
+
+        if (!data.scores || data.scores.length === 0) {
+          quizContainer.innerHTML = `<p class="text-xs text-slate-400">${currentLang === "ur" ? "Abhi koi test result nahi aaya." : "No quiz records posted yet."}</p>`;
+        } else {
+          quizContainer.innerHTML = data.scores.map(sc => `
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 text-xs">
+              <div class="flex justify-between items-center font-bold text-slate-800">
+                <span>${escapeHtml((sc.quizzes || {}).title || "Quiz")}</span>
+                <span class="text-indigo-700 font-extrabold">${escapeHtml(sc.marks_obtained)} / ${escapeHtml((sc.quizzes || {}).total_marks || 20)}</span>
+              </div>
+              ${sc.teacher_remark ? `<p class="text-[11px] text-slate-500 mt-1 italic">"${escapeHtml(sc.teacher_remark)}"</p>` : ""}
+            </div>`).join("");
+        }
+      };
+
+      let hasCachedChild = false;
+      try {
+        const cachedRaw = localStorage.getItem(childCacheKey);
+        if (cachedRaw) {
+          const cachedData = JSON.parse(cachedRaw);
+          if (cachedData && typeof cachedData === "object") { renderChildPayload(cachedData); hasCachedChild = true; }
+        }
+      } catch (_) {}
+
+      if (!hasCachedChild) {
+        if (summaryEl) summaryEl.innerHTML = "";
+        if (attContainer) attContainer.innerHTML = `<p class="text-xs text-slate-400">Loading attendance...</p>`;
+        if (quizContainer) quizContainer.innerHTML = `<p class="text-xs text-slate-400">Loading test scores...</p>`;
+      }
+
+      try {
+        const fetchOpts = { credentials: "same-origin" };
+        if (childDetailsAbortCtrl) fetchOpts.signal = childDetailsAbortCtrl.signal;
+        const res = await fetch(`/api/student/${encodeURIComponent(student.id)}/details`, fetchOpts);
+        if (reqSeq !== childDetailsReqSeq || lastLoadedChildId !== student.id) return;
+        if (!res.ok) {
+          if (!hasCachedChild) {
+            const errHtml = `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2"><span>Record load nahi ho saka.</span><button type="button" onclick="retryLoadCurrentChild()" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold text-[11px]">Retry</button></div>`;
+            if (attContainer) attContainer.innerHTML = errHtml;
+            if (quizContainer) quizContainer.innerHTML = "";
+          }
+          return;
+        }
+        const data = await res.json();
+        if (reqSeq !== childDetailsReqSeq || lastLoadedChildId !== student.id) return;
+        try { localStorage.setItem(childCacheKey, JSON.stringify(data)); } catch (_) {}
+        renderChildPayload(data);
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        if (reqSeq !== childDetailsReqSeq || lastLoadedChildId !== student.id) return;
+        if (!hasCachedChild) {
+          const errHtml = `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between gap-2"><span>Network error — could not load record.</span><button type="button" onclick="retryLoadCurrentChild()" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-bold text-[11px]">Retry</button></div>`;
+          if (attContainer) attContainer.innerHTML = errHtml;
+          if (quizContainer) quizContainer.innerHTML = "";
+        }
+      }
+    }
+
+    function renderParentNotices() {
+      const feed = document.getElementById("parent-notice-feed");
+      const list = currentFamilyData.announcements || [];
+      if (list.length === 0) { feed.innerHTML = `<p class="text-xs text-slate-400">No notices posted.</p>`; return; }
+      feed.innerHTML = list.map(a => `
+        <div class="p-3.5 rounded-xl bg-white border border-slate-200 shadow-sm text-xs">
+          <div class="flex justify-between items-start mb-1">
+            <h4 class="font-bold text-slate-900">${escapeHtml(a.title)}</h4>
+            <span class="px-2 py-0.5 rounded text-[9px] font-bold ${a.target_class === "ALL" ? "bg-indigo-100 text-indigo-800" : "bg-emerald-100 text-emerald-800"}">
+              ${a.target_class === "ALL" ? "All Classes" : escapeHtml(a.target_class)}
+            </span>
+          </div>
+          <p class="text-slate-600">${escapeHtml(a.message)}</p>
+        </div>`).join("");
+    }
+
+    function togglePaymentDrawer() {
+      const d = document.getElementById("payment-drawer");
+      const icon = document.getElementById("payment-drawer-icon");
+      d.classList.toggle("hidden");
+      icon.classList.toggle("rotate-180");
+    }
+
+    function copyText(elemId) {
+      const text = document.getElementById(elemId).innerText;
+      navigator.clipboard.writeText(text);
+      alert(currentLang === "ur" ? "Number Copy Ho Gaya: " + text : "Copied: " + text);
+    }
+
+    async function submitParentPayment(e) {
+      e.preventDefault();
+      const statusEl = document.getElementById("payment-submit-status");
+      const btnEl = document.getElementById("btn-submit-tid");
+      const showPayStatus = (msg, isError) => {
+        if (!statusEl) return;
+        statusEl.className = isError
+          ? "text-[11px] font-semibold rounded-lg px-2.5 py-2 bg-amber-50 border border-amber-200 text-amber-900"
+          : "text-[11px] font-semibold rounded-lg px-2.5 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800";
+        statusEl.innerText = msg;
+        statusEl.classList.remove("hidden");
+      };
+      if (!navigator.onLine) {
+        showPayStatus(currentLang === "ur"
+          ? "Internet band hai — payment proof abhi jama nahi hua. Aap ka TID yahan mehfooz hai, internet aane par dubara Submit dabain."
+          : "Offline — payment proof was NOT sent yet. Your TID is preserved above; tap Submit again once connected.", true);
+        return;
+      }
+      const payload = {
+        family_id: currentFamilyData.family.id,
+        payment_method: document.getElementById("parent-pay-method").value,
+        transaction_ref: document.getElementById("parent-tx-ref").value.trim()
+      };
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const res = await fetch("/api/parent/submit-payment", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify(payload)
+        });
+        const resData = await res.json().catch(() => ({}));
+        if (res.ok) {
+          showPayStatus(currentLang === "ur" ? "Payment proof jama ho gaya! Admin tasdeeq karega." : "Payment proof submitted! Admin will verify.", false);
+          refreshParentSession(false);
+        } else {
+          showPayStatus(resData.error || "Error submitting payment", true);
+        }
+      } catch (err) {
+        showPayStatus("Network error — payment proof was NOT sent. Your TID is preserved above; please retry once connected.", true);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function openKidModeModal() {
+      const students = currentFamilyData.students || [];
+      document.getElementById("kid-select-buttons").innerHTML = students.map((s, idx) => `
+        <button onclick="enterKidMode(${idx})" class="w-full py-3 px-4 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-xl flex justify-between items-center transition">
+          <div class="text-left">
+            <p class="text-xs font-bold text-slate-800">${escapeHtml(s.name)}</p>
+            <p class="text-[10px] text-slate-400">${escapeHtml(s.class_level)} • ${escapeHtml(s.hall_name || "Primary")}</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-xs text-indigo-600"></i>
+        </button>`).join("");
+      document.getElementById("modal-kid-select").classList.remove("hidden");
+    }
+
+    async function enterKidMode(idx) {
+      document.getElementById("modal-kid-select").classList.add("hidden");
+      const student = currentFamilyData.students[idx];
+      activeKidModeStudent = student;
+      document.getElementById("view-parent-dashboard").classList.add("hidden");
+      document.getElementById("view-kid-mode").classList.remove("hidden");
+      document.getElementById("kid-mode-student-name").innerText = student.name;
+      document.getElementById("kid-student-name").innerText = student.name;
+      document.getElementById("kid-student-school").innerText = student.school_name || "Pearl Academy";
+      document.getElementById("kid-student-class").innerText = student.class_level;
+      document.getElementById("kid-student-subjects").innerText = student.subjects_mode === "ALL" ? (currentLang === "ur" ? "Tamam Mazameen (All Subjects)" : "All Subjects") : (student.selected_subjects || []).join(", ");
+      try {
+        const res = await fetch(`/api/student/${encodeURIComponent(student.id)}/details`, { credentials: "same-origin" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const scoresList = document.getElementById("kid-scores-list");
+        scoresList.innerHTML = (!data.scores || !data.scores.length)
+          ? `<p class="text-xs text-slate-400">No quizzes graded yet.</p>`
+          : data.scores.map(sc => `
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-center text-xs">
+              <div><p class="font-bold text-slate-800">${escapeHtml((sc.quizzes || {}).title || "Quiz")}</p><p class="text-[10px] text-slate-500">${escapeHtml((sc.quizzes || {}).subject || "")} • ${escapeHtml((sc.quizzes || {}).quiz_date || "")}</p></div>
+              <span class="text-sm font-black text-indigo-700">${escapeHtml(sc.marks_obtained)} / ${escapeHtml((sc.quizzes || {}).total_marks || 20)}</span>
+            </div>`).join("");
+        const noticesList = document.getElementById("kid-notices-list");
+        noticesList.innerHTML = (!data.announcements || !data.announcements.length)
+          ? `<p class="text-xs text-slate-400">No notices for your class.</p>`
+          : data.announcements.map(a => `<div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs"><h5 class="font-bold text-slate-900">${escapeHtml(a.title)}</h5><p class="text-slate-600 mt-1">${escapeHtml(a.message)}</p></div>`).join("");
+      } catch (err) {}
+    }
+
+    function promptExitKidMode() {
+      const pin = prompt(currentLang === "ur" ? "Student Mode se bahar aane ke liye apna 4-digit PIN likhein:" : "Enter Parent 4-Digit PIN to exit Student Mode:", "");
+      if (pin === ((currentFamilyData.family || {}).parent_pin || "1234")) {
+        document.getElementById("view-kid-mode").classList.add("hidden");
+        document.getElementById("view-parent-dashboard").classList.remove("hidden");
+      } else if (pin !== null) {
+        alert(currentLang === "ur" ? "Ghalat PIN!" : "Incorrect PIN!");
+      }
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    let deferredInstallPrompt = null;
+    (function initPwaInstallBanner() {
+      window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; updateInstallAndBrowserGuides(); });
+      window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; document.getElementById("pwa-install-banner")?.classList.add("hidden"); });
+      updateInstallAndBrowserGuides();
+    })();
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try {
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") document.getElementById("pwa-install-banner")?.classList.add("hidden");
+        } catch (e) {}
+        deferredInstallPrompt = null;
+      } else {
+        alert('App install karne ke liye:\nChrome mein upar right side 3 dots (⋮) dabain → "Install app" ya "Add to Home screen" select karein.');
+      }
+    }
+  </script>
+</body>
+</html>

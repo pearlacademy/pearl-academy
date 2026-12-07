@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pearl Academy — Teacher Portal</title>
+  <link rel="manifest" href="/static/manifest-teacher.json">
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
+  <meta name="theme-color" content="#0f4c5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pearl Teacher">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/pearl-theme.css">
+  <style>
+    body { background-color: #0b222c; font-family: system-ui, -apple-system, sans-serif; }
+    .mobile-frame { max-width: 520px; min-height: 100vh; margin: 0 auto; background-color: #f6f8fa; }
+    .t-tab.active { color: #059669; border-bottom: 2px solid #059669; font-weight: 700; }
+    @keyframes teacherFloatGlow {
+      0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); }
+      50% { transform: translateY(-3px) scale(1.06); box-shadow: 0 6px 14px -2px rgba(5, 150, 105, 0.45), 0 0 0 6px rgba(255, 255, 255, 0); }
+    }
+    .cta-teacher-install { animation: teacherFloatGlow 2.4s ease-in-out infinite; }
+  </style>
+</head>
+<body class="text-slate-800">
+  <div class="mobile-frame shadow-2xl relative flex flex-col min-h-screen">
+
+    <!-- OFFLINE STATUS BANNER -->
+    <div id="teacher-offline-banner" class="hidden bg-amber-100 border-b border-amber-200 text-amber-900 px-4 py-1.5 text-[11px] font-bold text-center">
+      <i class="fa-solid fa-wifi mr-1 opacity-70"></i> Offline — reconnect to save attendance or marks
+    </div>
+
+    <!-- TOP HEADER -->
+    <header class="bg-white border-b border-slate-200 px-5 py-3 sticky top-0 z-20 flex justify-between items-center shadow-sm" style="padding-top: max(0.75rem, env(safe-area-inset-top));">
+      <div class="flex items-center space-x-2.5">
+        <img src="/static/icon-192.png" alt="Pearl Academy" class="w-9 h-9 rounded-xl border border-slate-200 shadow-sm">
+        <div>
+          <h1 class="text-sm font-black text-slate-900 tracking-tight">PEARL ACADEMY</h1>
+          <p class="text-[10px] text-slate-400 font-semibold uppercase">Teacher Room Portal</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2.5">
+        <button type="button" onclick="openTeacherNotifications()" title="Notifications &amp; Notices" class="relative p-2 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 transition">
+          <i class="fa-solid fa-bell text-sm"></i>
+          <span id="teacher-notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+        </button>
+        {% if user_role == 'admin' %}
+        <a href="/" class="text-xs text-blue-600 font-bold hover:underline flex items-center space-x-1">
+          <i class="fa-solid fa-laptop text-[10px]"></i> <span>Admin</span>
+        </a>
+        {% endif %}
+        <a href="/logout" title="Sign Out" class="text-xs text-slate-500 hover:text-rose-600 font-bold flex items-center space-x-1">
+          <i class="fa-solid fa-right-from-bracket text-[10px]"></i> <span>Logout</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- INSTALL TEACHER APP BANNER -->
+    <div id="teacher-install-banner" class="hidden mx-4 mt-3 bg-emerald-600 text-white rounded-2xl p-3 shadow-md flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="/static/icon-192.png" alt="Pearl Academy" class="w-9 h-9 rounded-xl shrink-0 shadow-sm">
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold leading-tight">Install Pearl Teacher App</p>
+          <p class="text-[11px] text-emerald-100 leading-snug">Quick 1-tap access from your phone home screen.</p>
+        </div>
+      </div>
+      <button type="button" onclick="triggerTeacherPwaInstall()" class="cta-teacher-install px-3.5 py-2 bg-white text-emerald-700 hover:bg-emerald-50 text-xs font-black rounded-xl shrink-0 shadow-md flex items-center gap-1.5">
+        <i class="fa-solid fa-download text-[11px]"></i> <span>Install</span>
+      </button>
+    </div>
+
+    <!-- DAILY ATTENDANCE REMINDER PUSH BANNER -->
+    <div id="teacher-push-banner" class="hidden mx-4 mt-3 bg-indigo-50 border border-indigo-200 rounded-2xl p-3 shadow-sm flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-bell text-xs"></i>
+        </span>
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold text-indigo-950 leading-tight">Daily Attendance Reminder</p>
+          <p class="text-[11px] text-indigo-700 leading-snug">Allow notifications to get a daily ping at attendance time.</p>
+        </div>
+      </div>
+      <button type="button" onclick="enableTeacherPushNotifications()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shrink-0 shadow-sm">
+        Allow
+      </button>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <div class="flex overflow-x-auto border-b border-slate-200 bg-white px-4 text-xs font-semibold">
+      <button onclick="switchTeacherTab('attendance')" id="tab-btn-att" class="t-tab active shrink-0 py-3 px-3 transition flex items-center space-x-1.5">
+        <i class="fa-solid fa-clipboard-user"></i> <span>Room Attendance (Live)</span>
+      </button>
+      <button onclick="switchTeacherTab('history')" id="tab-btn-history" class="t-tab shrink-0 py-3 px-3 text-slate-500 hover:text-slate-800 transition flex items-center space-x-1.5">
+        <i class="fa-solid fa-clock-rotate-left"></i> <span>History</span>
+      </button>
+      <button onclick="switchTeacherTab('quizzes')" id="tab-btn-quiz" class="t-tab shrink-0 py-3 px-3 text-slate-500 hover:text-slate-800 transition flex items-center space-x-1.5">
+        <i class="fa-solid fa-file-pen"></i> <span>Quizzes &amp; Marks</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: ROOM ATTENDANCE -->
+    <main id="section-attendance" class="flex-1 p-3.5 sm:p-5 space-y-3 overflow-y-auto pb-10">
+      <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5">
+        <div class="flex justify-between items-center gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <input type="hidden" id="teacher-name-input" value="{{ teacher_name or 'Teacher' }}">
+            <span class="inline-flex items-center gap-1 text-xs font-extrabold text-slate-800 truncate">
+              <i class="fa-solid fa-user-check text-emerald-600"></i>
+              <span>{{ teacher_name or 'Teacher' }}</span>
+            </span>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 animate-ping"></span> Live Sync
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <input type="date" id="teacher-att-date" onchange="loadTeacherAttendance()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
+          <select id="teacher-hall-select" onchange="loadTeacherAttendance()" class="w-full border border-emerald-300 bg-emerald-50 text-emerald-900 font-black rounded-lg px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="Primary">Primary</option>
+            <option value="Middle">Middle</option>
+            <option value="High">High</option>
+            <option value="ALL">All Assigned Rooms</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="teacher-class-filter" onchange="renderTeacherAttendanceList(teacherAttendanceData)" class="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">All Classes in Room</option>
+          </select>
+          <div class="relative">
+            <input type="text" id="teacher-att-search" oninput="onTeacherSearchInput()" placeholder="Search student, family, or class..." class="w-full border border-slate-200 rounded-lg pl-3 pr-8 py-1.5 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+            <button type="button" id="teacher-att-search-clear" onclick="clearTeacherSearch()" title="Clear search" class="hidden absolute inset-y-0 right-0 px-2.5 text-slate-400 hover:text-slate-700 flex items-center">
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center text-xs pt-0.5">
+          <button onclick="teacherMarkAllPresent()" class="text-xs text-emerald-700 font-bold hover:underline">
+            <i class="fa-solid fa-check-double mr-1"></i> Mark All Present
+          </button>
+          <button onclick="saveTeacherAttendance()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-sm transition">
+            Save Attendance
+          </button>
+        </div>
+
+        <div id="teacher-hall-status-strip" class="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 text-[11px]">
+          <span class="text-slate-400">Checking room attendance status...</span>
+        </div>
+      </div>
+
+      <div id="teacher-attendance-list" class="space-y-2 pb-16">
+        <p class="text-xs text-slate-400 py-6 text-center">Loading room students...</p>
+      </div>
+
+      <div id="teacher-save-reminder-bar" class="hidden sticky bottom-3 z-20 mx-auto bg-amber-50/95 backdrop-blur border-2 border-amber-300 text-amber-950 rounded-2xl px-3.5 py-2.5 shadow-lg flex items-center justify-between gap-2.5" style="margin-bottom: env(safe-area-inset-bottom);">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-7 h-7 rounded-xl bg-amber-400/30 text-amber-800 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-bell text-xs"></i>
+          </span>
+          <p id="teacher-save-reminder-text" class="text-[11px] font-bold leading-snug">
+            Don't forget to tap Save Attendance when done!
+          </p>
+        </div>
+        <button type="button" onclick="saveTeacherAttendance()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold rounded-xl shadow-sm shrink-0 transition">
+          Save Now
+        </button>
+      </div>
+    </main>
+
+    <!-- TAB 2: ATTENDANCE HISTORY (Room-Scoped) -->
+    <main id="section-history" class="flex-1 p-3.5 sm:p-5 space-y-3 overflow-y-auto pb-10 hidden">
+      <section class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Attendance History</h2>
+          <button type="button" onclick="loadTeacherAttendanceHistory()" title="Refresh history" aria-label="Refresh history" class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <label class="text-[10px] font-semibold text-slate-500">From
+            <input id="teacher-history-start" type="date" onchange="loadTeacherAttendanceHistory()" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-800">
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">To
+            <input id="teacher-history-end" type="date" onchange="loadTeacherAttendanceHistory()" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-800">
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">Room
+            <select id="teacher-history-hall" onchange="loadTeacherAttendanceHistory()" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-800">
+              <option value="ALL">All Assigned Rooms</option>
+            </select>
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">Class
+            <select id="teacher-history-class" onchange="renderTeacherAttendanceHistory()" class="mt-1 w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-800">
+              <option value="ALL">All Classes</option>
+            </select>
+          </label>
+          <label class="col-span-2 flex items-center gap-2 self-end min-h-9 text-xs font-semibold text-slate-600">
+            <input id="teacher-history-sundays" type="checkbox" onchange="renderTeacherAttendanceHistory()" class="accent-amber-600">
+            Sundays only
+          </label>
+        </div>
+        <div id="teacher-history-summary" class="flex flex-wrap gap-2 text-[11px] text-slate-700"></div>
+      </section>
+      <section id="teacher-history-results" class="space-y-3">
+        <p class="py-8 text-center text-xs text-slate-400">Choose a date range to view saved attendance.</p>
+      </section>
+    </main>
+
+    <!-- TAB 3: QUIZZES & MARKS -->
+    <main id="section-quizzes" class="flex-1 p-5 space-y-5 overflow-y-auto pb-10 hidden">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <h2 class="text-sm font-black text-slate-900 mb-1">Create New Class Quiz</h2>
+        <p class="text-xs text-slate-500 mb-4">Set up a quiz and enter student marks in minutes.</p>
+
+        <form id="teacher-quiz-form" onsubmit="handleCreateQuiz(event)" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Class Level</label>
+              <select id="t-quiz-class" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Class 10">Class 10 (10th)</option>
+                <option value="Class 9">Class 9 (9th)</option>
+                <option value="1st Year">1st Year (11th)</option>
+                <option value="2nd Year">2nd Year (12th)</option>
+                <option value="Pre-9th">Pre-9th</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Prep">Prep</option>
+                <option value="Nursery">Nursery</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Subject</label>
+              <input type="text" id="t-quiz-subject" required placeholder="e.g. Physics / Math" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Quiz / Test Title</label>
+            <input type="text" id="t-quiz-title" required placeholder="e.g. Chapter 3 Electricity Test" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Total Marks</label>
+              <input type="number" id="t-quiz-total" required min="5" value="20" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Test Date</label>
+              <input type="date" id="t-quiz-date" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center space-x-1.5">
+            <i class="fa-solid fa-plus text-xs"></i> <span>Create Quiz &amp; Open Marks Sheet</span>
+          </button>
+        </form>
+      </div>
+
+      <div id="marks-sheet-container" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hidden">
+        <div class="flex justify-between items-start mb-3 pb-2 border-b border-slate-100">
+          <div>
+            <span class="text-[10px] font-bold text-emerald-700 uppercase" id="sheet-meta">Class 10 • Physics</span>
+            <h3 class="text-base font-extrabold text-slate-900" id="sheet-title">Quiz Title</h3>
+          </div>
+          <span class="text-xs font-black bg-slate-100 px-2.5 py-1 rounded-lg text-slate-700" id="sheet-total-badge">Total: 20</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">Enter marks for each student enrolled in this class:</p>
+        <div id="marks-students-list" class="space-y-2 mb-4"></div>
+        <button onclick="saveAllMarks()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center space-x-1.5">
+          <i class="fa-solid fa-floppy-disk"></i> <span>Publish Marks to Parents &amp; Students</span>
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <h3 class="text-xs font-extrabold uppercase text-slate-400 tracking-wider mb-3">Recent Academy Quizzes</h3>
+        <div id="teacher-quizzes-feed" class="space-y-2.5">
+          <p class="text-xs text-slate-400">Loading quizzes...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: EDIT STUDENT & FAMILY NAMES ONLY -->
+  <div id="modal-teacher-edit-names" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Edit Names</h3>
+          <p class="text-[11px] text-slate-400">Update student or family name spelling</p>
+        </div>
+        <button type="button" onclick="document.getElementById('modal-teacher-edit-names').classList.add('hidden')" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+      <form onsubmit="submitTeacherEditNames(event)" class="space-y-3">
+        <input type="hidden" id="t-edit-student-id">
+        <input type="hidden" id="t-edit-family-id">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Student Name</label>
+          <input type="text" id="t-edit-student-name" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div id="t-edit-family-wrap">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Family Name</label>
+          <input type="text" id="t-edit-family-name" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="document.getElementById('modal-teacher-edit-names').classList.add('hidden')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Save Names</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TEACHER PUSH NUDGE -->
+  <div id="modal-teacher-push-nudge" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-5">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-xs w-full p-6 text-center space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shadow-sm">
+        <i class="fa-solid fa-bell text-2xl text-indigo-600"></i>
+      </div>
+      <div class="space-y-1.5">
+        <h3 id="t-nudge-title" class="text-base font-black text-slate-900">Turn On Attendance Reminders</h3>
+        <p id="t-nudge-body" class="text-xs text-slate-600 leading-relaxed">
+          Tap <b>Allow</b> so your phone rings every day at attendance time.
+        </p>
+      </div>
+      <div class="space-y-2 pt-1">
+        <button id="t-nudge-allow-btn" type="button" onclick="enableTeacherPushNotifications()" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold rounded-xl shadow-md flex items-center justify-center gap-2">
+          <i class="fa-solid fa-bell"></i> <span>Allow Notifications</span>
+        </button>
+        <button type="button" onclick="document.getElementById('modal-teacher-push-nudge').classList.add('hidden')" class="w-full py-2 text-xs font-semibold text-slate-400 hover:text-slate-600">
+          Maybe later
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TEACHER NOTIFICATIONS -->
+  <div id="modal-teacher-notifications" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl max-w-md w-full max-h-[82vh] flex flex-col overflow-hidden">
+      <div class="flex justify-between items-center p-4 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-bell text-sm"></i></span>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Notifications</h3>
+            <p class="text-[11px] text-slate-400">Attendance reminders &amp; academy notices</p>
+          </div>
+        </div>
+        <button type="button" onclick="document.getElementById('modal-teacher-notifications').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="teacher-modal-enable-bar" class="px-4 pt-3"></div>
+      <div id="teacher-notifications-list" class="p-4 overflow-y-auto space-y-2.5 flex-1">
+        <p class="text-xs text-slate-400 text-center py-6">Loading notifications...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let teacherAttendanceData = [];
+    let activeQuizId = null;
+    let activeQuizTotal = 20;
+    let studentsInClass = [];
+    let teacherInitialHallApplied = false;
+
+    function getTeacherAttendanceDate() {
+      const picker = document.getElementById("teacher-att-date");
+      return (picker && picker.value) ? picker.value : getPktTodayIso();
+    }
+
+    function getPktTodayIso() {
+      try {
+        return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date());
+      } catch (_) {
+        return new Date().toISOString().split("T")[0];
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const todayIso = getPktTodayIso();
+      const attDate = document.getElementById("teacher-att-date");
+      if (attDate && !attDate.value) attDate.value = todayIso;
+      document.getElementById("t-quiz-date").value = todayIso;
+      loadTeacherHalls().then(() => loadTeacherAttendance());
+      setTimeout(() => {
+        loadRecentQuizzes();
+        loadTeacherNotifications();
+      }, 300);
+
+      setInterval(() => {
+        if (document.hidden || !navigator.onLine) return;
+        const attSec = document.getElementById("section-attendance");
+        if (attSec && !attSec.classList.contains("hidden")) {
+          loadTeacherAttendance(true);
+        }
+      }, 3000);
+    });
+
+    async function loadTeacherHalls() {
+      try {
+        const res = await fetch("/api/halls");
+        if (!res.ok) return;
+        const data = await res.json();
+        const halls = Array.isArray(data.halls) && data.halls.length ? data.halls : ["Primary", "Middle", "High"];
+        const sel = document.getElementById("teacher-hall-select");
+        if (!sel) return;
+        const prev = sel.value;
+        const multiOpt = halls.length > 1 ? `<option value="ALL">All Assigned Rooms</option>` : "";
+        sel.innerHTML = halls.map(h => `<option value="${escapeTeacherHtml(h)}">${escapeTeacherHtml(h)}</option>`).join("") + multiOpt;
+        if (!teacherInitialHallApplied) {
+          teacherInitialHallApplied = true;
+          sel.value = halls[0];
+        } else {
+          sel.value = (prev === "ALL" && halls.length > 1) || halls.includes(prev) ? prev : halls[0];
+        }
+        const historyHall = document.getElementById("teacher-history-hall");
+        if (historyHall) {
+          const prevH = historyHall.value;
+          historyHall.innerHTML = halls.map(h => `<option value="${escapeTeacherHtml(h)}">${escapeTeacherHtml(h)}</option>`).join("") +
+            (halls.length > 1 ? `<option value="ALL">All Assigned Rooms</option>` : "");
+          historyHall.value = (prevH === "ALL" && halls.length > 1) || halls.includes(prevH) ? prevH : (sel.value || halls[0]);
+        }
+      } catch (e) {
+        console.error("Error loading rooms", e);
+      }
+    }
+
+    function switchTeacherTab(tab) {
+      const attSec = document.getElementById("section-attendance");
+      const histSec = document.getElementById("section-history");
+      const quizSec = document.getElementById("section-quizzes");
+      const activeCls = "t-tab active shrink-0 py-3 px-3 transition flex items-center space-x-1.5";
+      const inactiveCls = "t-tab shrink-0 py-3 px-3 text-slate-500 hover:text-slate-800 transition flex items-center space-x-1.5";
+      attSec.classList.toggle("hidden", tab !== "attendance");
+      histSec.classList.toggle("hidden", tab !== "history");
+      quizSec.classList.toggle("hidden", tab !== "quizzes");
+      document.getElementById("tab-btn-att").className = tab === "attendance" ? activeCls : inactiveCls;
+      document.getElementById("tab-btn-history").className = tab === "history" ? activeCls : inactiveCls;
+      document.getElementById("tab-btn-quiz").className = tab === "quizzes" ? activeCls : inactiveCls;
+      if (tab === "attendance") loadTeacherAttendance();
+      else if (tab === "history") loadTeacherAttendanceHistory();
+      else loadRecentQuizzes();
+    }
+
+    let teacherAttendanceHistoryData = null;
+
+    async function loadTeacherAttendanceHistory() {
+      const startEl = document.getElementById("teacher-history-start");
+      const endEl = document.getElementById("teacher-history-end");
+      const resultsEl = document.getElementById("teacher-history-results");
+      if (!startEl || !endEl || !resultsEl) return;
+      const today = getPktTodayIso();
+      if (!startEl.value) startEl.value = `${today.slice(0, 7)}-01`;
+      if (!endEl.value) endEl.value = today;
+      resultsEl.innerHTML = `<p class="py-8 text-center text-xs text-slate-400">Loading attendance history...</p>`;
+      const params = new URLSearchParams({
+        start_date: startEl.value,
+        end_date: endEl.value,
+        hall: document.getElementById("teacher-history-hall")?.value || "ALL"
+      });
+      try {
+        const res = await fetch(`/api/attendance/history?${params}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not load attendance history.");
+        teacherAttendanceHistoryData = data;
+        renderTeacherAttendanceHistory();
+      } catch (err) {
+        resultsEl.innerHTML = `<p class="p-4 rounded-lg border border-rose-200 bg-rose-50 text-xs text-rose-700">${escapeTeacherHtml(err.message || "Could not load attendance history.")}</p>`;
+      }
+    }
+
+    function renderTeacherAttendanceHistory() {
+      const data = teacherAttendanceHistoryData;
+      if (!data) return;
+      const classSelect = document.getElementById("teacher-history-class");
+      const summaryEl = document.getElementById("teacher-history-summary");
+      const resultsEl = document.getElementById("teacher-history-results");
+      const allClasses = data.classes || [];
+      const prevClass = classSelect.value;
+      classSelect.innerHTML = `<option value="ALL">All Classes</option>` + allClasses.map(cls =>
+        `<option value="${escapeTeacherHtml(cls.class_level)}">${escapeTeacherHtml(cls.class_level)}</option>`
+      ).join("");
+      classSelect.value = allClasses.some(cls => cls.class_level === prevClass) ? prevClass : (allClasses[0]?.class_level || "ALL");
+      const classes = classSelect.value === "ALL" ? allClasses : allClasses.filter(cls => cls.class_level === classSelect.value);
+      const totals = data.totals || {};
+      summaryEl.innerHTML = `
+        <span class="px-2 py-1 rounded bg-slate-100">${totals.total_students || 0} students</span>
+        <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800">${totals.total_present || 0} present</span>
+        <span class="px-2 py-1 rounded bg-rose-50 text-rose-800">${totals.total_absent || 0} absent</span>
+        <span class="px-2 py-1 rounded bg-slate-100">${totals.attendance_rate ?? "—"}% attendance</span>`;
+      if (!classes.length) {
+        resultsEl.innerHTML = `<p class="p-6 rounded-lg border border-slate-200 text-center text-xs text-slate-400">No attendance history for this range.</p>`;
+        return;
+      }
+      const sundaysOnly = document.getElementById("teacher-history-sundays").checked;
+      resultsEl.innerHTML = classes.map(cls => {
+        const dates = sundaysOnly ? (cls.dates || []).filter(d => d.is_custom_sunday) : (cls.dates || []);
+        const dateHeaders = dates.map(d => {
+          const [y, m, day] = d.date.split("-").map(Number);
+          const dObj = new Date(y, m - 1, day);
+          const dayName = dObj.toLocaleDateString("en-US", { weekday: "short" });
+          const monName = dObj.toLocaleDateString("en-US", { month: "short" });
+          return `<th class="px-2 py-2 text-center whitespace-nowrap ${d.is_custom_sunday ? "bg-amber-50 text-amber-900" : "bg-slate-50 text-slate-600"}"><span class="block text-[9px] uppercase">${d.is_custom_sunday ? "Sun" : dayName}</span>${day} ${monName}</th>`;
+        }).join("");
+        const studentRows = (cls.students || []).map(st => {
+          const cells = dates.map(d => {
+            const v = st.records?.[d.date];
+            const lbl = v === "PRESENT" ? "P" : v === "ABSENT" ? "A" : v === "LEAVE" ? "L" : "·";
+            const col = v === "PRESENT" ? "text-emerald-700" : v === "ABSENT" ? "text-rose-700" : v === "LEAVE" ? "text-amber-700" : "text-slate-300";
+            return `<td class="px-2 py-2 text-center font-bold ${col}">${lbl}</td>`;
+          }).join("");
+          return `<tr class="border-t border-slate-100"><td class="sticky left-0 bg-white px-3 py-2 min-w-36"><span class="block text-xs font-bold text-slate-800">${escapeTeacherHtml(st.name)}</span><span class="text-[10px] text-slate-400">${escapeTeacherHtml(st.hall_name)}</span></td><td class="px-2 py-2 text-xs whitespace-nowrap"><span class="text-emerald-700">${st.present_days}P</span> / <span class="text-rose-700">${st.absent_days}A</span>${st.leave_days ? ` / <span class="text-amber-700">${st.leave_days}L</span>` : ""}</td>${cells}</tr>`;
+        }).join("");
+        return `<article class="overflow-hidden rounded-lg border border-slate-200 bg-white"><div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2"><h3 class="text-xs font-extrabold text-slate-800">${escapeTeacherHtml(cls.class_level)}</h3><span class="text-[10px] text-slate-500">${cls.student_count} students · ${cls.attendance_rate ?? "—"}% present</span></div>${dates.length ? `<div class="overflow-x-auto"><table class="min-w-full border-collapse text-left"><thead><tr class="text-[9px] uppercase"><th class="sticky left-0 min-w-36 bg-slate-50 px-3 py-2 text-slate-500">Student</th><th class="bg-slate-50 px-2 py-2 text-slate-500">Summary</th>${dateHeaders}</tr></thead><tbody>${studentRows}</tbody></table></div>` : `<p class="p-4 text-xs text-slate-400">No saved attendance in this range.</p>`}</article>`;
+      }).join("");
+    }
+
+    const pendingTeacherStatuses = new Map();
+    let teacherPendingDate = "";
+    let teacherSaveSeq = 0;
+    let teacherLoadSeq = 0;
+    let teacherLastSaveCompletedAt = 0;
+    let teacherAttendanceWriteQueue = Promise.resolve();
+
+    function queueTeacherAttendanceWrite(selectedDate, payload) {
+      teacherAttendanceWriteQueue = teacherAttendanceWriteQueue.catch(() => {}).then(async () => {
+        const res = await fetch(`/api/attendance?date=${selectedDate}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not save attendance.");
+        teacherLastSaveCompletedAt = Date.now();
+        return res;
+      });
+      return teacherAttendanceWriteQueue;
+    }
+
+    function refreshTeacherClassFilterOptions(list) {
+      const sel = document.getElementById("teacher-class-filter");
+      if (!sel) return;
+      const prev = sel.value || "ALL";
+      const classes = Array.from(new Set((list || []).map(s => s.class_level).filter(Boolean)));
+      sel.innerHTML = `<option value="ALL">All Classes in Room</option>` +
+        classes.map(c => `<option value="${escapeTeacherHtml(c)}">${escapeTeacherHtml(c)}</option>`).join("");
+      sel.value = classes.includes(prev) ? prev : "ALL";
+    }
+
+    async function loadTeacherAttendance(isSilent = false) {
+      const hall = document.getElementById("teacher-hall-select").value;
+      const selectedDate = getTeacherAttendanceDate();
+      const listEl = document.getElementById("teacher-attendance-list");
+      if (teacherPendingDate && teacherPendingDate !== selectedDate) pendingTeacherStatuses.clear();
+      teacherPendingDate = selectedDate;
+
+      if (!isSilent && teacherAttendanceData.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Loading room students...</p>`;
+      }
+
+      const loadSeq = ++teacherLoadSeq;
+      const reqStartedAt = Date.now();
+      try {
+        const [res, statusRes] = await Promise.all([
+          fetch(`/api/attendance?date=${selectedDate}&hall=${encodeURIComponent(hall)}`),
+          fetch(`/api/attendance/hall-status?date=${selectedDate}`)
+        ]);
+        if (loadSeq !== teacherLoadSeq) return;
+        if (isSilent && reqStartedAt < teacherLastSaveCompletedAt) return;
+        if (!res.ok) throw new Error(`Attendance load failed (${res.status})`);
+        const freshData = await res.json();
+        if (loadSeq !== teacherLoadSeq) return;
+        if (isSilent && reqStartedAt < teacherLastSaveCompletedAt) return;
+
+        freshData.forEach(item => {
+          const pending = pendingTeacherStatuses.get(item.student_id);
+          if (pending) {
+            item.status = pending.status;
+            if (pending.marked_by) item.marked_by = pending.marked_by;
+            if (typeof pending.is_draft === "boolean") {
+              item.is_draft = pending.is_draft;
+              item.saved = !pending.is_draft;
+            }
+          }
+        });
+        teacherAttendanceData = freshData;
+        refreshTeacherClassFilterOptions(teacherAttendanceData);
+        renderTeacherAttendanceList(teacherAttendanceData);
+        if (statusRes.ok) {
+          const stData = await statusRes.json();
+          renderTeacherHallStatusStrip(stData.halls || [], hall);
+        }
+      } catch (err) {
+        if (!isSilent) listEl.innerHTML = `<p class="text-xs text-rose-500 py-6 text-center">Error loading attendance</p>`;
+      }
+    }
+
+    function renderTeacherHallStatusStrip(halls, activeHall) {
+      const el = document.getElementById("teacher-hall-status-strip");
+      if (!el) return;
+      if (!halls.length) {
+        el.innerHTML = `<span class="text-slate-400">No classes scheduled for this date.</span>`;
+        return;
+      }
+      el.innerHTML = halls.map(h => {
+        const isSelected = activeHall === h.hall_name;
+        const byText = (h.marked_by && h.marked_by.length) ? ` · ${h.marked_by.join(", ")}` : "";
+        let cls = "bg-amber-50 text-amber-800 border-amber-200";
+        let icon = "fa-clock";
+        let label = `${h.hall_name}: Not taken (${h.saved}/${h.total})`;
+        if (h.status === "NO_CLASS") {
+          cls = "bg-slate-100 text-slate-500 border-slate-200";
+          icon = "fa-calendar-xmark";
+          label = `${h.hall_name}: Off`;
+        } else if (h.status === "DRAFT") {
+          cls = "bg-amber-50 text-amber-900 border-amber-300";
+          icon = "fa-pen-to-square";
+          label = `${h.hall_name}: Draft (${h.draft || 0} unsaved${byText})`;
+        } else if (h.status === "DONE") {
+          cls = "bg-emerald-50 text-emerald-800 border-emerald-200";
+          icon = "fa-circle-check";
+          label = `${h.hall_name}: Taken (${h.saved}/${h.total}${byText})`;
+        } else if (h.status === "PARTIAL") {
+          cls = "bg-indigo-50 text-indigo-800 border-indigo-200";
+          icon = "fa-circle-half-stroke";
+          label = `${h.hall_name}: Partial (${h.saved}/${h.total}${byText})`;
+        }
+        const ring = isSelected ? "ring-2 ring-slate-500/40" : "";
+        return `<button type="button" onclick="selectTeacherHall('${escapeTeacherHtml(h.hall_name).replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border font-bold transition ${cls} ${ring}"><i class="fa-solid ${icon} text-[10px]"></i><span>${escapeTeacherHtml(label)}</span></button>`;
+      }).join("");
+    }
+
+    function selectTeacherHall(hallName) {
+      const sel = document.getElementById("teacher-hall-select");
+      if (sel) {
+        sel.value = hallName;
+        loadTeacherAttendance();
+      }
+    }
+
+    function buildPickupWhatsAppUrl(phoneRaw) {
+      const first = String(phoneRaw || "").split(/[,;/]+/).map(x => x.trim()).find(Boolean) || "";
+      const digits = first.replace(/[^0-9]/g, "");
+      if (!digits) return "";
+      const wa = digits.startsWith("00") ? digits.slice(2) : (digits.startsWith("0") ? "92" + digits.slice(1) : digits);
+      return `https://wa.me/${wa}?text=${encodeURIComponent("Lene ajain")}`;
+    }
+
+    function escapeTeacherHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function onTeacherSearchInput() {
+      const inp = document.getElementById("teacher-att-search");
+      const btn = document.getElementById("teacher-att-search-clear");
+      if (inp && btn) btn.classList.toggle("hidden", !inp.value);
+      renderTeacherAttendanceList(teacherAttendanceData);
+    }
+
+    function clearTeacherSearch() {
+      const inp = document.getElementById("teacher-att-search");
+      const btn = document.getElementById("teacher-att-search-clear");
+      if (inp) { inp.value = ""; inp.focus(); }
+      if (btn) btn.classList.add("hidden");
+      renderTeacherAttendanceList(teacherAttendanceData);
+    }
+
+    function openTeacherEditNamesModal(studentId) {
+      const s = teacherAttendanceData.find(item => item.student_id === studentId);
+      if (!s) return;
+      document.getElementById("t-edit-student-id").value = s.student_id || "";
+      document.getElementById("t-edit-family-id").value = s.family_id || "";
+      document.getElementById("t-edit-student-name").value = s.name || "";
+      document.getElementById("t-edit-family-name").value = s.guardian_name || "";
+      const famWrap = document.getElementById("t-edit-family-wrap");
+      const famInp = document.getElementById("t-edit-family-name");
+      if (famWrap && famInp) {
+        const hasFam = Boolean(s.family_id);
+        famWrap.classList.toggle("hidden", !hasFam);
+        famInp.required = hasFam;
+      }
+      document.getElementById("modal-teacher-edit-names")?.classList.remove("hidden");
+    }
+
+    async function submitTeacherEditNames(event) {
+      event.preventDefault();
+      const student_id = document.getElementById("t-edit-student-id").value;
+      const family_id = document.getElementById("t-edit-family-id").value;
+      const student_name = document.getElementById("t-edit-student-name").value.trim();
+      const guardian_name = document.getElementById("t-edit-family-name").value.trim();
+      try {
+        const res = await fetch("/api/teacher/edit-names", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ student_id, family_id, student_name, guardian_name })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Could not update names.");
+        document.getElementById("modal-teacher-edit-names")?.classList.add("hidden");
+        await loadTeacherAttendance(true);
+      } catch (err) {
+        alert(err.message || "Error updating names.");
+      }
+    }
+
+    function updateTeacherSaveReminderBar(list) {
+      const bar = document.getElementById("teacher-save-reminder-bar");
+      const txt = document.getElementById("teacher-save-reminder-text");
+      if (!bar || !txt) return;
+      const items = Array.isArray(list) ? list : [];
+      if (!items.length) { bar.classList.add("hidden"); return; }
+      let savedCount = 0, draftCount = 0, unsavedCount = 0;
+      for (const s of items) {
+        const pending = pendingTeacherStatuses.get(s.student_id);
+        const isDraft = Boolean(pending ? pending.is_draft : s.is_draft);
+        const isSaved = Boolean(pending ? !pending.is_draft : s.saved);
+        if (isDraft) { draftCount++; unsavedCount++; }
+        else if (isSaved) savedCount++;
+        else unsavedCount++;
+      }
+      if (draftCount > 0) {
+        txt.innerText = `Draft saved for staff (${draftCount} pending) — tap Save Now to update parents & send absent alerts.`;
+        bar.classList.remove("hidden");
+      } else if (savedCount > 0 && unsavedCount > 0) {
+        txt.innerText = `Almost done! ${unsavedCount} student${unsavedCount === 1 ? "" : "s"} still unsaved — tap Save Now when finished.`;
+        bar.classList.remove("hidden");
+      } else {
+        bar.classList.add("hidden");
+      }
+    }
+
+    function renderTeacherAttendanceList(list) {
+      updateTeacherSaveReminderBar(list);
+      const listEl = document.getElementById("teacher-attendance-list");
+      const q = (document.getElementById("teacher-att-search")?.value || "").trim().toLowerCase();
+      const clsFilter = document.getElementById("teacher-class-filter")?.value || "ALL";
+      const filtered = list.filter(s => {
+        if (clsFilter !== "ALL" && s.class_level !== clsFilter) return false;
+        if (q && !`${s.name || ""} ${s.guardian_name || ""} ${s.class_level || ""}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">${q || clsFilter !== "ALL" ? "No matching students found." : "No students assigned to this room."}</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(s => {
+        const isPresent = s.status === "PRESENT";
+        const isLeave = s.status === "LEAVE";
+        const isAbsent = s.status === "ABSENT";
+        const pickupUrl = isPresent ? buildPickupWhatsAppUrl(s.guardian_phone) : "";
+        return `
+          <div class="p-3 bg-white border border-slate-200 rounded-xl shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <p class="text-xs font-bold text-slate-900 truncate">${escapeTeacherHtml(s.name)}</p>
+                <button type="button" onclick="openTeacherEditNamesModal('${s.student_id}')" title="Edit student / family name" class="text-slate-400 hover:text-indigo-600 p-0.5 shrink-0 transition">
+                  <i class="fa-solid fa-pen text-[10px]"></i>
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                <p class="text-[10px] text-slate-500">${escapeTeacherHtml(s.class_level)} • <span class="text-indigo-600 font-bold">${escapeTeacherHtml(s.hall_name || "Primary")}</span>${s.guardian_name ? ` · ${escapeTeacherHtml(s.guardian_name)}` : ""}</p>
+                ${pickupUrl ? `<a href="${pickupUrl}" target="_blank" rel="noopener" title="Send 'Lene ajain' on WhatsApp" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold transition"><i class="fa-brands fa-whatsapp"></i><span>Lene ajain</span></a>` : ""}
+              </div>
+              ${s.marked_by ? `<p class="text-[9px] text-slate-400 italic mt-0.5 flex items-center gap-1.5"><span>Marked by: ${escapeTeacherHtml(s.marked_by)}</span>${s.is_draft ? `<span class="not-italic px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Draft</span>` : ""}</p>` : ""}
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shrink-0">
+              <button onclick="toggleTeacherStudentAtt('${s.student_id}', 'PRESENT')" class="px-2 py-1 rounded-md text-[11px] font-bold transition ${isPresent ? "bg-emerald-600 text-white shadow" : "text-slate-500"}">Present</button>
+              <button onclick="toggleTeacherStudentAtt('${s.student_id}', 'LEAVE')" class="px-2 py-1 rounded-md text-[11px] font-bold transition ${isLeave ? "bg-amber-500 text-white shadow" : "text-slate-500"}">Leave</button>
+              <button onclick="toggleTeacherStudentAtt('${s.student_id}', 'ABSENT')" class="px-2 py-1 rounded-md text-[11px] font-bold transition ${isAbsent ? "bg-rose-600 text-white shadow" : "text-slate-500"}">Absent</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function toggleTeacherStudentAtt(studentId, newStatus) {
+      const s = teacherAttendanceData.find(item => item.student_id === studentId);
+      if (!s) return;
+      const teacherName = document.getElementById("teacher-name-input").value.trim() || "Teacher";
+      const seq = ++teacherSaveSeq;
+      const isDraft = !(s.published_status && s.published_status === newStatus);
+      s.status = newStatus;
+      s.marked_by = teacherName;
+      s.is_draft = isDraft;
+      s.saved = !isDraft;
+      pendingTeacherStatuses.set(studentId, { status: newStatus, marked_by: teacherName, is_draft: isDraft, seq });
+      renderTeacherAttendanceList(teacherAttendanceData);
+
+      const selectedDate = getTeacherAttendanceDate();
+      try {
+        await queueTeacherAttendanceWrite(selectedDate, {
+          records: [{ student_id: studentId, status: newStatus }],
+          marked_by: teacherName,
+          draft: true
+        });
+        const cur = pendingTeacherStatuses.get(studentId);
+        if (cur && cur.seq === seq) pendingTeacherStatuses.delete(studentId);
+      } catch (err) {
+        console.error("Failed saving single attendance toggle", err);
+      }
+    }
+
+    function teacherMarkAllPresent() {
+      const teacherName = document.getElementById("teacher-name-input").value.trim() || "Teacher";
+      const batchSeq = ++teacherSaveSeq;
+      teacherAttendanceData.forEach(s => {
+        const isDraft = !(s.published_status && s.published_status === "PRESENT");
+        s.status = "PRESENT";
+        s.marked_by = teacherName;
+        s.is_draft = isDraft;
+        s.saved = !isDraft;
+        pendingTeacherStatuses.set(s.student_id, { status: "PRESENT", marked_by: teacherName, is_draft: isDraft, seq: batchSeq });
+      });
+      renderTeacherAttendanceList(teacherAttendanceData);
+      const selectedDate = getTeacherAttendanceDate();
+      queueTeacherAttendanceWrite(selectedDate, {
+        records: teacherAttendanceData.map(s => ({ student_id: s.student_id, status: s.status })),
+        marked_by: teacherName,
+        draft: true
+      }).then(() => {
+        for (const [sid, entry] of pendingTeacherStatuses.entries()) {
+          if (entry.seq === batchSeq) pendingTeacherStatuses.delete(sid);
+        }
+      }).catch(err => console.error("Failed saving attendance draft", err));
+    }
+
+    async function saveTeacherAttendance() {
+      const selectedDate = getTeacherAttendanceDate();
+      const teacherName = document.getElementById("teacher-name-input").value.trim() || "Teacher";
+      const batchSeq = ++teacherSaveSeq;
+      teacherAttendanceData.forEach(s => {
+        pendingTeacherStatuses.set(s.student_id, { status: s.status, marked_by: teacherName, is_draft: false, seq: batchSeq });
+      });
+      const payload = {
+        records: teacherAttendanceData.map(s => ({ student_id: s.student_id, status: s.status })),
+        marked_by: teacherName,
+        draft: false
+      };
+      try {
+        await queueTeacherAttendanceWrite(selectedDate, payload);
+        for (const [sid, entry] of pendingTeacherStatuses.entries()) {
+          if (entry.seq <= batchSeq) pendingTeacherStatuses.delete(sid);
+        }
+        await loadTeacherAttendance(true);
+        alert(`Attendance saved for ${selectedDate}! Marked by: ${teacherName}`);
+      } catch (err) { alert(err.message || "Error saving attendance"); }
+    }
+
+    // QUIZZES LOGIC
+    let teacherQuizzesList = [];
+    async function loadRecentQuizzes() {
+      const feed = document.getElementById("teacher-quizzes-feed");
+      try {
+        const res = await fetch("/api/quizzes");
+        const list = await res.json();
+        teacherQuizzesList = Array.isArray(list) ? list : [];
+        if (teacherQuizzesList.length === 0) {
+          feed.innerHTML = `<p class="text-xs text-slate-400">No quizzes created yet.</p>`;
+          return;
+        }
+        feed.innerHTML = teacherQuizzesList.map(q => {
+          const scores = q.quiz_scores || [];
+          const avg = scores.length
+            ? Math.round((scores.reduce((a, s) => a + (Number(s.marks_obtained) || 0), 0) / (scores.length * (Number(q.total_marks) || 20))) * 100)
+            : null;
+          return `
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-center gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center space-x-1.5 mb-0.5">
+                <span class="px-1.5 py-0.5 bg-blue-100 text-blue-800 text-[9px] font-bold rounded">${escapeTeacherHtml(q.class_level)}</span>
+                <span class="text-slate-400 text-[10px]">${escapeTeacherHtml(q.quiz_date)}</span>
+                ${avg !== null ? `<span class="px-1.5 py-0.5 bg-emerald-100 text-emerald-800 text-[9px] font-bold rounded">Avg ${avg}%</span>` : ""}
+              </div>
+              <p class="font-bold text-slate-800 truncate">${escapeTeacherHtml(q.title)}</p>
+              <p class="text-[10px] text-slate-500">${escapeTeacherHtml(q.subject)} • Total: ${q.total_marks} • ${scores.length} graded</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openTeacherQuizById('${q.id}')" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg transition">Marks</button>
+              <button onclick="deleteTeacherQuiz('${q.id}')" title="Delete Quiz" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition"><i class="fa-solid fa-trash text-[11px]"></i></button>
+            </div>
+          </div>`;
+        }).join("");
+      } catch (err) { feed.innerHTML = `<p class="text-xs text-rose-500">Error loading quizzes</p>`; }
+    }
+
+    function openTeacherQuizById(id) {
+      const q = teacherQuizzesList.find(item => item.id === id);
+      if (!q) return;
+      openExistingQuizMarks(q.id, q.title, q.class_level, q.subject, q.total_marks, q.quiz_scores || []);
+    }
+
+    async function deleteTeacherQuiz(id) {
+      const q = teacherQuizzesList.find(item => item.id === id);
+      if (!confirm(`Delete quiz "${q?.title || "this quiz"}" and all its marks?`)) return;
+      try {
+        const res = await fetch(`/api/quizzes/${id}`, { method: "DELETE" });
+        if (res.ok) {
+          if (activeQuizId === id) {
+            activeQuizId = null;
+            document.getElementById("marks-sheet-container").classList.add("hidden");
+          }
+          loadRecentQuizzes();
+        }
+      } catch (err) { alert("Error deleting quiz"); }
+    }
+
+    async function handleCreateQuiz(e) {
+      e.preventDefault();
+      const payload = {
+        class_level: document.getElementById("t-quiz-class").value,
+        subject: document.getElementById("t-quiz-subject").value,
+        title: document.getElementById("t-quiz-title").value,
+        total_marks: document.getElementById("t-quiz-total").value,
+        quiz_date: document.getElementById("t-quiz-date").value
+      };
+      try {
+        const res = await fetch("/api/quizzes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const created = await res.json();
+        if (res.ok) {
+          alert("Quiz created! Now enter student marks below.");
+          await loadRecentQuizzes();
+          openExistingQuizMarks(created.id, created.title, created.class_level, created.subject, created.total_marks, []);
+        }
+      } catch (err) { alert("Error creating quiz"); }
+    }
+
+    async function openExistingQuizMarks(id, title, classLevel, subject, totalMarks, existingScores = []) {
+      activeQuizId = id;
+      activeQuizTotal = totalMarks;
+      document.getElementById("sheet-meta").innerText = `${classLevel} • ${subject}`;
+      document.getElementById("sheet-title").innerText = title;
+      document.getElementById("sheet-total-badge").innerText = `Total: ${totalMarks}`;
+      document.getElementById("marks-sheet-container").classList.remove("hidden");
+      const scoreMap = new Map((existingScores || []).map(sc => [sc.student_id, sc]));
+      try {
+        const res = await fetch("/api/students");
+        const allStudents = await res.json();
+        studentsInClass = allStudents.filter(s => s.is_active !== false && s.class_level === classLevel);
+        const listContainer = document.getElementById("marks-students-list");
+        if (studentsInClass.length === 0) {
+          listContainer.innerHTML = `<p class="text-xs text-amber-600">No students enrolled in ${escapeTeacherHtml(classLevel)} in your assigned room(s) yet.</p>`;
+          return;
+        }
+        listContainer.innerHTML = studentsInClass.map(s => {
+          const ex = scoreMap.get(s.id);
+          const marksVal = ex ? ex.marks_obtained : "";
+          const remarkVal = ex ? (ex.teacher_remark || "") : "";
+          return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex-1 truncate">
+                <p class="text-xs font-bold text-slate-800">${escapeTeacherHtml(s.name)}</p>
+                <p class="text-[10px] text-slate-400">${escapeTeacherHtml(s.hall_name || "Primary")}</p>
+              </div>
+              <div class="flex items-center space-x-1.5">
+                <input type="number" id="marks-${s.id}" min="0" max="${totalMarks}" step="0.5" value="${marksVal}" placeholder="Marks" class="w-16 border border-slate-300 bg-white rounded-lg px-2 py-1 text-xs font-black text-center outline-none focus:ring-2 focus:ring-emerald-500">
+                <span class="text-xs text-slate-400 font-bold">/ ${totalMarks}</span>
+              </div>
+            </div>
+            <input type="text" id="remark-${s.id}" value="${escapeTeacherHtml(remarkVal)}" placeholder="Teacher remark (optional)" class="w-full border border-slate-200 bg-white rounded-lg px-2.5 py-1 text-[11px] outline-none focus:ring-1 focus:ring-emerald-500">
+          </div>`;
+        }).join("");
+        document.getElementById("marks-sheet-container").scrollIntoView({ behavior: "smooth" });
+      } catch (err) { console.error("Error loading students for class", err); }
+    }
+
+    async function saveAllMarks() {
+      if (!activeQuizId) return;
+      const scores = [];
+      for (const s of studentsInClass) {
+        const input = document.getElementById(`marks-${s.id}`);
+        const remarkInput = document.getElementById(`remark-${s.id}`);
+        if (input && input.value !== "") {
+          scores.push({
+            student_id: s.id,
+            marks_obtained: parseFloat(input.value),
+            teacher_remark: remarkInput ? remarkInput.value.trim() : ""
+          });
+        }
+      }
+      if (scores.length === 0) { alert("Please enter marks for at least one student."); return; }
+      try {
+        const res = await fetch(`/api/quizzes/${activeQuizId}/scores`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scores })
+        });
+        if (res.ok) {
+          await loadRecentQuizzes();
+          alert(`Success! Published marks for ${scores.length} student(s).`);
+        } else {
+          const data = await res.json().catch(() => ({}));
+          alert(data.error || "Error saving quiz marks");
+        }
+      } catch (err) { alert("Error saving quiz marks"); }
+    }
+
+    // --- TEACHER PWA, OFFLINE, LOGOUT & PUSH ---
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    }
+    (function initTeacherOfflineAndLogout() {
+      const updateBanner = () => {
+        document.getElementById("teacher-offline-banner")?.classList.toggle("hidden", navigator.onLine);
+      };
+      updateBanner();
+      window.addEventListener("online", () => {
+        updateBanner();
+        if (typeof loadTeacherAttendance === "function") loadTeacherAttendance(true);
+      });
+      window.addEventListener("offline", updateBanner);
+      document.querySelectorAll('a[href="/logout"]').forEach((link) => {
+        link.addEventListener("click", async (ev) => {
+          ev.preventDefault();
+          try {
+            if ("serviceWorker" in navigator && "PushManager" in window) {
+              const reg = await navigator.serviceWorker.getRegistration("/");
+              const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+              if (sub) {
+                const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+                const t = ctrl ? setTimeout(() => ctrl.abort(), 1500) : null;
+                await fetch("/api/teacher/push/unsubscribe", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  credentials: "same-origin",
+                  signal: ctrl ? ctrl.signal : undefined,
+                  body: JSON.stringify({ endpoint: sub.endpoint }),
+                }).catch(() => {}).finally(() => { if (t) clearTimeout(t); });
+                await sub.unsubscribe().catch(() => {});
+              }
+            }
+          } catch (_) {}
+          if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+            try {
+              await new Promise((resolve) => {
+                const ch = new MessageChannel();
+                const t = setTimeout(resolve, 400);
+                ch.port1.onmessage = () => { clearTimeout(t); resolve(); };
+                navigator.serviceWorker.controller.postMessage({ type: "CLEAR_PRIVATE_CACHE", role: "teacher" }, [ch.port2]);
+              });
+            } catch (_) {}
+          }
+          window.location.href = "/logout";
+        });
+      });
+    })();
+
+    let teacherDeferredInstall = null;
+    (function initTeacherPwaInstall() {
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (isStandalone) return;
+      const banner = document.getElementById("teacher-install-banner");
+      if (!banner) return;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        teacherDeferredInstall = e;
+        banner.classList.remove("hidden");
+      });
+      window.addEventListener("appinstalled", () => {
+        teacherDeferredInstall = null;
+        banner.classList.add("hidden");
+      });
+    })();
+
+    async function triggerTeacherPwaInstall() {
+      if (teacherDeferredInstall) {
+        teacherDeferredInstall.prompt();
+        try {
+          const choice = await teacherDeferredInstall.userChoice;
+          if (choice && choice.outcome === "accepted") document.getElementById("teacher-install-banner")?.classList.add("hidden");
+        } catch (e) {}
+        teacherDeferredInstall = null;
+      } else {
+        const ua = navigator.userAgent || "";
+        const isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        if (isIOS) {
+          alert('To install Pearl Teacher App on iPhone:\nTap Share (↑) in Safari → "Add to Home Screen", then open Pearl Teacher from your Home Screen.');
+        } else {
+          alert('To install Pearl Teacher App:\nTap Chrome menu (⋮ 3 dots top-right) → "Add to Home screen" or "Install app".');
+        }
+      }
+    }
+
+    setTimeout(() => {
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const banner = document.getElementById("teacher-install-banner");
+      if (!isStandalone && banner) banner.classList.remove("hidden");
+    }, 1500);
+
+    function teacherUrlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
+    }
+
+    async function getOrCreateTeacherPushSub(forceRefresh = false) {
+      const keyRes = await fetch("/api/parent/push/public-key", { credentials: "same-origin" });
+      const keyData = await keyRes.json();
+      if (!keyData.enabled || !keyData.public_key) return null;
+      let reg = await navigator.serviceWorker.getRegistration("/");
+      if (!reg) reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => null);
+      if (!reg) return null;
+      reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(reg), 6000))]);
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && forceRefresh) {
+        await sub.unsubscribe().catch(() => {});
+        sub = null;
+      }
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: teacherUrlBase64ToUint8Array(keyData.public_key),
+        });
+      }
+      return sub;
+    }
+
+    async function syncTeacherPushSubscription(forceRefresh = false) {
+      const sub = await getOrCreateTeacherPushSub(forceRefresh);
+      if (!sub) return false;
+      const teacherName = document.getElementById("teacher-name-input")?.value || "Teacher";
+      const res = await fetch("/api/teacher/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ teacher_name: teacherName, subscription: sub.toJSON() }),
+      });
+      return res.ok;
+    }
+
+    function renderTeacherPushStatusBar(isSubscribed) {
+      const bar = document.getElementById("teacher-modal-enable-bar");
+      if (!bar) return;
+      if (!("Notification" in window) || !("PushManager" in window)) {
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const msg = isIOS
+          ? "On iPhone, open in Safari → tap Share (↑) → Add to Home Screen, then open Pearl Teacher from your Home Screen to enable notifications."
+          : "Open in Chrome (not WhatsApp in-app browser) to enable phone notifications.";
+        bar.innerHTML = `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${msg}</div>`;
+        return;
+      }
+      if (Notification.permission === "granted" && isSubscribed) {
+        bar.innerHTML = `
+          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i> Phone Notifications: ON</span>
+            <button type="button" onclick="testTeacherSelfPush()" class="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold rounded-lg">Test Phone</button>
+          </div>`;
+      } else if (Notification.permission === "denied") {
+        bar.innerHTML = `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold">Notifications are blocked in Chrome. Tap the lock/tune icon next to the URL → <b>Permissions → Notifications → Allow</b>, then reload.</div>`;
+      } else {
+        bar.innerHTML = `
+          <button type="button" onclick="enableTeacherPushNotifications()" class="w-full py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-bell"></i> <span>Turn On Daily Attendance Reminders</span>
+          </button>`;
+      }
+    }
+
+    async function testTeacherSelfPush() {
+      try {
+        const sub = await getOrCreateTeacherPushSub();
+        if (!sub) { alert("Please tap 'Turn On Daily Attendance Reminders' first."); return; }
+        await syncTeacherPushSubscription();
+        const res = await fetch("/api/parent/push/test-self", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subscription: sub.toJSON(), url: "/teacher" }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) alert("Test notification sent!");
+        else alert(data.error || "Could not deliver test notification.");
+      } catch (e) { alert("Test failed: " + (e.message || e)); }
+    }
+
+    async function enableTeacherPushNotifications() {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          renderTeacherPushStatusBar(false);
+          alert("Notifications were blocked. Allow notifications in browser settings.");
+          return;
+        }
+        const ok = await syncTeacherPushSubscription();
+        renderTeacherPushStatusBar(ok);
+        if (ok) {
+          document.getElementById("teacher-push-banner")?.classList.add("hidden");
+          document.getElementById("modal-teacher-push-nudge")?.classList.add("hidden");
+          const sub = await getOrCreateTeacherPushSub().catch(() => null);
+          if (sub) {
+            fetch("/api/parent/push/test-self", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ subscription: sub.toJSON(), url: "/teacher" }),
+            }).catch(() => {});
+          }
+          alert("Daily attendance reminders enabled! A test notification was sent to your phone.");
+        } else {
+          alert("Could not save notification subscription. Please refresh and try again.");
+        }
+      } catch (e) {
+        alert("Could not enable notifications on this browser (open in Chrome/Safari on HTTPS).");
+      }
+    }
+
+    (function initTeacherPushBanner() {
+      const banner = document.getElementById("teacher-push-banner");
+      const nudge = document.getElementById("modal-teacher-push-nudge");
+      if (!banner) return;
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        banner.classList.remove("hidden");
+        renderTeacherPushStatusBar(false);
+        return;
+      }
+      if (Notification.permission === "granted") {
+        (async () => {
+          try {
+            const existing = await getOrCreateTeacherPushSub(false);
+            let ok = false;
+            if (existing && existing.endpoint) {
+              const stRes = await fetch("/api/teacher/push/status", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                body: JSON.stringify({ endpoint: existing.endpoint }),
+              });
+              const stData = stRes.ok ? await stRes.json().catch(() => ({})) : {};
+              ok = stData.subscribed ? true : await syncTeacherPushSubscription(true);
+            } else {
+              ok = await syncTeacherPushSubscription(false);
+            }
+            renderTeacherPushStatusBar(ok);
+            if (!ok) banner.classList.remove("hidden");
+          } catch (_) {
+            renderTeacherPushStatusBar(false);
+            banner.classList.remove("hidden");
+          }
+        })();
+      } else if (Notification.permission === "default") {
+        banner.classList.remove("hidden");
+        renderTeacherPushStatusBar(false);
+        if (nudge) {
+          setTimeout(() => { if (Notification.permission === "default") nudge.classList.remove("hidden"); }, 700);
+        }
+      } else {
+        banner.classList.add("hidden");
+        renderTeacherPushStatusBar(false);
+      }
+    })();
+
+    let teacherNotificationsCache = [];
+    const TEACHER_NOTIF_SEEN_KEY = "pearl_teacher_notifs_seen";
+
+    async function loadTeacherNotifications() {
+      try {
+        const res = await fetch("/api/teacher/notifications");
+        if (!res.ok) return;
+        const data = await res.json();
+        teacherNotificationsCache = Array.isArray(data.notifications) ? data.notifications : [];
+        const lastSeen = localStorage.getItem(TEACHER_NOTIF_SEEN_KEY) || "";
+        const unread = teacherNotificationsCache.filter(n => (n.created_at || "") > lastSeen).length;
+        const badge = document.getElementById("teacher-notif-badge");
+        if (badge) {
+          if (unread > 0) {
+            badge.textContent = unread > 9 ? "9+" : String(unread);
+            badge.classList.remove("hidden");
+          } else {
+            badge.classList.add("hidden");
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function openTeacherNotifications() {
+      const modal = document.getElementById("modal-teacher-notifications");
+      const listEl = document.getElementById("teacher-notifications-list");
+      if (modal) modal.classList.remove("hidden");
+      await loadTeacherNotifications();
+      try {
+        const latest = (teacherNotificationsCache[0] && teacherNotificationsCache[0].created_at) || new Date().toISOString();
+        localStorage.setItem(TEACHER_NOTIF_SEEN_KEY, latest);
+        document.getElementById("teacher-notif-badge")?.classList.add("hidden");
+      } catch (_) {}
+
+      if (!listEl) return;
+      if (!teacherNotificationsCache.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">No notifications yet.</p>`;
+        return;
+      }
+      listEl.innerHTML = teacherNotificationsCache.map(n => {
+        const isRem = n.kind === "reminder";
+        const iconWrap = isRem ? "bg-emerald-50 text-emerald-700" : "bg-indigo-50 text-indigo-700";
+        const icon = isRem ? "fa-clipboard-check" : "fa-bullhorn";
+        const dateLabel = n.created_at ? new Date(n.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start gap-3">
+            <span class="w-8 h-8 rounded-lg ${iconWrap} flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid ${icon} text-xs"></i></span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-xs font-extrabold text-slate-900">${escapeTeacherHtml(n.title || "")}</p>
+                <span class="text-[10px] text-slate-400 whitespace-nowrap shrink-0">${escapeTeacherHtml(dateLabel)}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeTeacherHtml(n.body || "")}</p>
+            </div>
+          </div>`;
+      }).join("");
+    }
+  </script>
+</body>
+</html>

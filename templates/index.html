@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pearl Academy — Management Dashboard</title>
+  <link rel="manifest" href="/static/manifest-admin.json">
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <meta name="theme-color" content="#0f4c5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pearl Admin">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/pearl-theme.css">
+  <style>
+    body { background-color: #f6f8fa; font-family: system-ui, -apple-system, sans-serif; }
+    .tab-btn.active { border-bottom: 3px solid #0f4c5c; color: #0a3642; font-weight: 700; }
+    .mob-nav-btn.active { color: #0a3642; font-weight: 800; }
+    .mob-nav-btn.active i { transform: scale(1.1); }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- OFFLINE STATUS BANNER -->
+  <div id="admin-offline-banner" class="hidden bg-amber-100 border-b border-amber-200 text-amber-900 px-4 py-1.5 text-xs font-bold text-center">
+    <i class="fa-solid fa-wifi mr-1 opacity-70"></i> Offline — reconnect to load or save live academy data
+  </div>
+
+  <!-- TOP APP BAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm" style="padding-top: env(safe-area-inset-top);">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 flex justify-between items-center py-2 gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="/static/icon-192.png" alt="Pearl Academy" class="w-9 h-9 shrink-0 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex items-center gap-3 min-w-0">
+          <h1 class="text-base font-extrabold text-slate-900 tracking-tight whitespace-nowrap">PEARL ACADEMY</h1>
+          <div class="hidden lg:flex items-center gap-2 text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-full px-3 py-1 whitespace-nowrap">
+            <span><b class="text-slate-900" id="stat-students">0</b> Students</span>
+            <span class="text-slate-300">·</span>
+            <span><b class="text-slate-900" id="stat-families">0</b> Families</span>
+            <span class="text-slate-300">·</span>
+            <span class="text-emerald-700 font-bold" id="stat-present">0 Present</span>
+            <span class="text-rose-500" id="stat-absent">(0 Absent)</span>
+            <span id="stat-defaulters" class="hidden">0 Overdue</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <a href="/parent" target="_blank" title="Parent Portal" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-lg border border-indigo-200 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-mobile-screen"></i> <span class="hidden sm:inline">Parent</span>
+        </a>
+        <a href="/teacher" target="_blank" title="Teacher Portal" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-lg border border-emerald-200 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-chalkboard-user"></i> <span class="hidden sm:inline">Teacher</span>
+        </a>
+        <a href="/logout" title="Sign Out" class="px-2.5 py-1.5 bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-bold rounded-lg border border-slate-200 transition flex items-center gap-1">
+          <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden sm:inline">Logout</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- DESKTOP NAVIGATION TABS (8 clean 1-word tabs) -->
+    <nav class="hidden md:flex max-w-7xl mx-auto px-6 items-center gap-1 lg:gap-2 text-xs font-semibold border-t border-slate-100 overflow-x-auto">
+      <button onclick="switchTab('attendance')" id="tab-btn-attendance" class="tab-btn active py-2.5 px-2.5 text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-clipboard-user"></i> <span>Attendance</span></button>
+      <button onclick="switchTab('halls')" id="tab-btn-halls" class="tab-btn py-2.5 px-2.5 text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-door-open"></i> <span>Rooms</span></button>
+      <button onclick="switchTab('teachers')" id="tab-btn-teachers" class="tab-btn py-2.5 px-2.5 text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-chalkboard-user"></i> <span>Teachers</span></button>
+      <button onclick="switchTab('families')" id="tab-btn-families" class="tab-btn py-2.5 px-2.5 text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-people-roof"></i> <span>Families</span></button>
+      <button onclick="switchTab('fees')" id="tab-btn-fees" class="tab-btn py-2.5 px-2.5 text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-receipt"></i> <span>Fees</span></button>
+      <button onclick="switchTab('announcements')" id="tab-btn-announcements" class="tab-btn py-2.5 px-2.5 text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-bullhorn"></i> <span>Notices</span></button>
+      <button onclick="switchTab('quizzes')" id="tab-btn-quizzes" class="tab-btn py-2.5 px-2.5 text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-file-pen"></i> <span>Quizzes</span></button>
+      <button onclick="switchTab('settings')" id="tab-btn-settings" class="tab-btn py-2.5 px-2.5 text-slate-600 hover:text-blue-600 transition flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-gear"></i> <span>Settings</span></button>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 md:pb-8">
+
+    <!-- ==================== TAB 1: ATTENDANCE ==================== -->
+    <section id="tab-attendance" class="tab-content space-y-3 sm:space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex w-full sm:w-auto rounded-xl bg-white p-1 border border-slate-200 shadow-sm">
+          <button type="button" id="att-subtab-daily" onclick="switchAttendanceView('daily')" class="flex-1 sm:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-blue-600 text-white shadow-sm transition whitespace-nowrap"><i class="fa-solid fa-clipboard-check mr-1"></i> Roll Call</button>
+          <button type="button" id="att-subtab-history" onclick="switchAttendanceView('history')" class="flex-1 sm:flex-none px-3 sm:px-4 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-600 hover:text-slate-900 transition whitespace-nowrap"><i class="fa-solid fa-calendar-days mr-1"></i> History &amp; Sundays</button>
+        </div>
+      </div>
+
+      <div id="att-view-daily" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-6">
+        <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 sm:gap-4 mb-3 pb-3 border-b border-slate-100">
+          <div class="hidden sm:block">
+            <h2 class="text-lg font-bold text-slate-900">Room Attendance Roll Call</h2>
+            <p class="text-xs text-slate-500">Mark Present, Leave, or Absent in 1 tap across Primary, Middle, and High rooms.</p>
+          </div>
+          <div class="flex items-center gap-1.5 sm:gap-2.5 w-full sm:w-auto">
+            <input type="date" id="att-date-picker" onchange="loadAttendance()" class="flex-1 sm:flex-none min-w-0 border border-slate-300 rounded-lg px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-blue-500 outline-none">
+            <button onclick="markAllPresent()" class="px-2 sm:px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] sm:text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0"><i class="fa-solid fa-check-double text-emerald-600 sm:mr-1"></i> <span class="hidden sm:inline">All Present</span><span class="sm:hidden">All P</span></button>
+            <button onclick="markFilteredLeave()" class="px-2 sm:px-3 py-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] sm:text-xs font-semibold rounded-lg transition whitespace-nowrap shrink-0"><i class="fa-solid fa-umbrella-beach text-amber-600 sm:mr-1"></i> <span class="hidden sm:inline">Mark Filtered Leave</span><span class="sm:hidden">Leave</span></button>
+            <button onclick="saveAttendance()" class="px-2.5 sm:px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[11px] sm:text-xs font-bold rounded-lg shadow transition flex items-center space-x-1 whitespace-nowrap shrink-0"><i class="fa-solid fa-floppy-disk"></i> <span>Save</span><span class="hidden sm:inline"> Attendance</span></button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 sm:gap-3 mb-3">
+          <select id="att-hall-filter" onchange="loadAttendance()" class="w-full sm:w-auto border border-indigo-300 bg-indigo-50 text-indigo-900 font-extrabold rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs outline-none">
+            <option value="ALL">All Rooms</option>
+            <option value="Primary">Primary</option>
+            <option value="Middle">Middle</option>
+            <option value="High">High</option>
+          </select>
+          <select id="att-class-filter" onchange="filterAttendanceList()" class="w-full sm:w-auto border border-slate-200 rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs outline-none">
+            <option value="ALL">All Classes</option>
+            <option value="Nursery">Nursery</option><option value="Prep">Prep</option>
+            <option value="Class 1">Class 1</option><option value="Class 2">Class 2</option><option value="Class 3">Class 3</option>
+            <option value="Class 4">Class 4</option><option value="Class 5">Class 5</option><option value="Class 6">Class 6</option>
+            <option value="Class 7">Class 7</option><option value="Class 8">Class 8</option><option value="Pre-9th">Pre-9th</option>
+            <option value="Class 9">Class 9</option><option value="Class 10">Class 10</option>
+            <option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option>
+          </select>
+          <div class="relative w-full sm:w-64">
+            <input type="text" id="att-search" oninput="toggleClearBtn('att-search', 'att-search-clear'); filterAttendanceList()" placeholder="Search student..." class="w-full border border-slate-200 rounded-lg pl-2.5 pr-7 py-1.5 text-[11px] sm:text-xs outline-none">
+            <button type="button" id="att-search-clear" onclick="clearSearchInput('att-search', 'att-search-clear', filterAttendanceList)" class="hidden absolute inset-y-0 right-0 px-2 text-slate-400 hover:text-slate-700 flex items-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+          </div>
+          <select id="att-sort" onchange="filterAttendanceList()" class="w-full sm:w-auto border border-slate-200 rounded-lg px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs outline-none">
+            <option value="name-asc">Sort: A-Z</option>
+            <option value="name-desc">Sort: Z-A</option>
+            <option value="class-asc">Sort: Class ↑</option>
+            <option value="class-desc">Sort: Class ↓</option>
+          </select>
+        </div>
+
+        <div id="admin-hall-status-strip" class="flex flex-wrap items-center gap-1.5 mb-3 text-[11px]"></div>
+        <div id="admin-draft-banner" class="hidden mb-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+          <span id="admin-draft-banner-text" class="font-bold">Draft saved for staff — click Save Attendance to update parents &amp; send absent alerts.</span>
+          <button type="button" onclick="saveAttendance()" class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg shadow-sm shrink-0">Save Now</button>
+        </div>
+        <div id="attendance-mobile-cards" class="md:hidden space-y-2.5"><p class="py-6 text-center text-slate-400 text-xs">Loading students...</p></div>
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold border-y border-slate-200">
+                <th class="py-3 px-4">Student Name</th>
+                <th class="py-3 px-4">Class / Room</th>
+                <th class="py-3 px-4">Guardian / Phone</th>
+                <th class="py-3 px-4 text-center">Attendance</th>
+                <th class="py-3 px-4 text-right">Instant Alert</th>
+              </tr>
+            </thead>
+            <tbody id="attendance-tbody" class="divide-y divide-slate-100">
+              <tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Loading students...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="att-view-history" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Class-Wise Attendance History &amp; Custom Sundays</h2>
+          <p class="text-xs text-slate-500 mb-3">Filter by date range or room to inspect attendance registers.</p>
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <input type="date" id="att-hist-start" onchange="loadAttendanceHistory()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            <span class="text-xs text-slate-400">to</span>
+            <input type="date" id="att-hist-end" onchange="loadAttendanceHistory()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs">
+            <select id="att-hist-hall" onchange="loadAttendanceHistory()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold"><option value="ALL">All Rooms</option></select>
+            <button type="button" onclick="loadAttendanceHistory()" class="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg">Refresh</button>
+          </div>
+          <div id="att-hist-classes-container" class="space-y-4 text-xs text-slate-500"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ROOMS ==================== -->
+    <section id="tab-halls" class="tab-content hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Rooms Management</h2>
+            <p class="text-xs text-slate-500">Default rooms are Primary, Middle, and High. Add, rename, or move students between rooms anytime.</p>
+          </div>
+          <form onsubmit="addNewHall(event)" class="flex gap-2">
+            <input type="text" id="new-hall-name" required maxlength="50" placeholder="New room name..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs outline-none">
+            <button type="submit" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">+ Add Room</button>
+          </form>
+        </div>
+        <div id="halls-list-container" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TEACHERS (Database-Managed Profiles & Room Isolation) ==================== -->
+    <section id="tab-teachers" class="tab-content hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Teachers &amp; Room Access</h2>
+            <p class="text-xs text-slate-500">Teachers sign in with Phone Number + Password and only see students in their assigned room(s). Multiple teachers can share the same room.</p>
+          </div>
+          <button type="button" onclick="openTeacherModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-1.5">
+            <i class="fa-solid fa-user-plus"></i> <span>+ Add Teacher</span>
+          </button>
+        </div>
+        <div id="teachers-list-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-slate-500">
+          <p class="py-6 text-center col-span-full text-slate-400">Loading teachers...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: FAMILIES ==================== -->
+    <section id="tab-families" class="tab-content hidden space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Students &amp; Family Directory</h2>
+          <p class="text-xs text-slate-500">Manage family packages, linked siblings, and admissions.</p>
+        </div>
+        <button type="button" onclick="openNewFamilyModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow transition flex items-center gap-1.5">
+          <i class="fa-solid fa-user-plus"></i> <span>+ New Family Admission</span>
+        </button>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap gap-3 items-center">
+        <div class="relative flex-1 min-w-[200px]">
+          <input type="text" id="family-search" oninput="toggleClearBtn('family-search', 'family-search-clear'); renderFamilyDirectory()" placeholder="Search family, guardian, phone, or student..." class="w-full border border-slate-300 rounded-lg pl-3 pr-8 py-2 text-xs outline-none">
+          <button type="button" id="family-search-clear" onclick="clearSearchInput('family-search', 'family-search-clear', renderFamilyDirectory)" class="hidden absolute inset-y-0 right-0 px-2.5 text-slate-400 hover:text-slate-700 flex items-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">✓ Logged In: <span id="fam-stat-logged">0</span> / <span id="fam-stat-total">0</span></span>
+          <span class="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold">🔔 Subscribed: <span id="fam-stat-push">0</span> / <span id="fam-stat-total-2">0</span></span>
+        </div>
+      </div>
+      <div id="families-container" class="space-y-2"></div>
+    </section>
+
+    <!-- ==================== TAB 5: FEES ==================== -->
+    <section id="tab-fees" class="tab-content hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-bold text-slate-900">Fees (<span id="ledger-month-title"></span>)</h3>
+            <input type="month" id="fee-month-picker" onchange="loadFees()" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700">
+          </div>
+          <button type="button" onclick="sendFeePushReminder('', true)" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-bell"></i> <span>Push Fee Reminder (All Unpaid)</span>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="relative w-full sm:w-72">
+            <input type="text" id="fee-search" oninput="toggleClearBtn('fee-search', 'fee-search-clear'); renderFeesTable()" placeholder="Search family, student, or phone..." class="w-full border border-slate-200 rounded-lg pl-2.5 pr-8 py-1.5 text-xs outline-none">
+            <button type="button" id="fee-search-clear" onclick="clearSearchInput('fee-search', 'fee-search-clear', renderFeesTable)" class="hidden absolute inset-y-0 right-0 px-2.5 text-slate-400 hover:text-slate-700 flex items-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+          </div>
+          <div id="fee-ledger-counts" class="flex flex-wrap items-center gap-1.5 text-xs font-bold"></div>
+        </div>
+        <div id="fees-list-container" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: NOTICES ==================== -->
+    <section id="tab-announcements" class="tab-content hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 h-fit">
+          <h2 class="text-base font-bold text-slate-900 mb-3">Create Announcement</h2>
+          <form id="announcement-form" onsubmit="submitAnnouncement(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Notice Headline</label>
+              <input type="text" id="ann-title" required placeholder="e.g. Holiday Notice" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Notice Message</label>
+              <textarea id="ann-message" required rows="4" placeholder="Write your message..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs outline-none"></textarea>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="ann-send-push" checked class="w-4 h-4 accent-indigo-600">
+              <span>Also send Phone Push Notification</span>
+            </label>
+            <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow">Broadcast Announcement</button>
+          </form>
+        </div>
+        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-base font-bold text-slate-900 mb-3">Published Notice Board</h2>
+          <div id="announcements-feed" class="space-y-3 text-xs text-slate-500">Loading notices...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: QUIZZES ==================== -->
+    <section id="tab-quizzes" class="tab-content hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h2 class="text-lg font-bold text-slate-900 mb-3">Quizzes &amp; Test Marks</h2>
+        <div id="quizzes-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs text-slate-500">Loading quizzes...</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 8: SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-content hidden space-y-5 max-w-3xl">
+
+      <!-- 1. FLEXIBLE PAYMENT METHODS -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap justify-between items-start gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Payment Methods</h2>
+            <p class="text-xs text-slate-500">Cash in Hand (Rs. 0 surcharge) is always active. Add any online accounts you want parents to see.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+            <i class="fa-solid fa-money-bill-wave mr-1"></i> Cash: Always ON (Rs. 0)
+          </span>
+        </div>
+
+        <div id="settings-payment-methods-list" class="space-y-2 text-xs">
+          <p class="text-slate-400">Loading payment methods...</p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <p class="text-xs font-extrabold text-slate-800"><i class="fa-solid fa-plus text-indigo-600 mr-1"></i> Add Online Payment Account</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Method Label</label>
+              <div class="flex gap-1.5">
+                <select id="pm-preset" onchange="applyPaymentPreset()" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-semibold outline-none">
+                  <option value="">Preset...</option>
+                  <option value="JazzCash">JazzCash</option>
+                  <option value="EasyPaisa">EasyPaisa</option>
+                  <option value="Bank / Raast">Bank / Raast</option>
+                  <option value="SadaPay">SadaPay</option>
+                  <option value="NayaPay">NayaPay</option>
+                </select>
+                <input type="text" id="pm-label" placeholder="e.g. Meezan Bank" class="flex-1 min-w-0 border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none">
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Account Title</label>
+              <input type="text" id="pm-title" placeholder="e.g. Pearl Academy" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Account Number / IBAN</label>
+              <input type="text" id="pm-number" placeholder="03xx-xxxxxxx or PKxx..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 outline-none">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-600 mb-1">Optional Extra Fee (Rs.)</label>
+              <div class="flex gap-2">
+                <input type="number" id="pm-extra-fee" min="0" step="1" value="0" class="w-24 border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold outline-none">
+                <button type="button" onclick="addPaymentMethodItem()" class="flex-1 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-sm">+ Add Account</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2 text-xs">
+            <label for="set-online-fee" class="font-bold text-slate-700">Fallback Default Online Extra Fee: Rs.</label>
+            <input type="number" id="set-online-fee" min="0" step="1" value="0" class="w-20 border border-slate-300 rounded-lg px-2 py-1 font-bold outline-none">
+          </div>
+          <button type="button" onclick="saveSettings()" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Save Payment &amp; WhatsApp Settings
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. OPTIONAL META WHATSAPP CLOUD API (FEE REMINDERS ONLY) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-brands fa-whatsapp text-emerald-600"></i>
+              <span>WhatsApp Fee Reminders (Optional)</span>
+            </h2>
+            <p class="text-xs text-slate-500">Plug-and-play Meta WhatsApp Cloud API for <b>Fee Reminders ONLY</b>. Leave OFF to run 100% free on App Push + 1-tap manual WhatsApp.</p>
+          </div>
+          <span id="wa-status-badge" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+            Inactive (Free App Push Active)
+          </span>
+        </div>
+
+        <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <div>
+            <p class="text-xs font-extrabold text-slate-900">Automated WhatsApp Fee Reminders</p>
+            <p class="text-[11px] text-slate-500">Only sends to families with WhatsApp Opt-In enabled.</p>
+          </div>
+          <input type="checkbox" id="wa-enabled" onchange="updateWaStatusBadge()" class="w-5 h-5 accent-emerald-600">
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Meta Phone Number ID</label>
+            <input type="text" id="wa-phone-id" placeholder="e.g. 123456789012345" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Approved Utility Template Name</label>
+            <input type="text" id="wa-template-name" placeholder="e.g. fee_reminder_utility" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <div class="flex items-center justify-between mb-1">
+              <label class="font-bold text-slate-700">Meta Access Token <span id="wa-token-saved-tag" class="hidden ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">Saved</span></label>
+              <span id="wa-token-masked-label" class="text-[11px] text-slate-400 font-mono"></span>
+            </div>
+            <input type="password" id="wa-access-token" placeholder="Paste new Meta Permanent Access Token (leave blank to keep saved)" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">Query Contact Line (Appended to Template)</label>
+            <input type="text" id="wa-query-contact" maxlength="200" placeholder="e.g. For queries, contact Pearl Academy at 03xx-xxxxxxx" class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+            <input type="tel" id="wa-test-phone" placeholder="Test phone: 03001234567" class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-xs outline-none">
+            <button type="button" onclick="sendTestWhatsApp()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm whitespace-nowrap">
+              <i class="fa-brands fa-whatsapp mr-1"></i> Send Test WhatsApp
+            </button>
+          </div>
+          <button type="button" onclick="saveSettings()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg shadow-sm">Save All</button>
+        </div>
+      </div>
+
+      <!-- 3. DAILY TEACHER ATTENDANCE REMINDER -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Daily Teacher Attendance Reminder (PKT)</h2>
+            <p class="text-xs text-slate-500">Automatically pings subscribed teachers Mon–Sat &amp; Custom Sundays.</p>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-indigo-900 cursor-pointer">
+            <input type="checkbox" id="tr-enabled" checked class="w-4 h-4 accent-indigo-600">
+            <span>Enabled</span>
+          </label>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <input type="time" id="tr-time" value="16:35" class="border border-slate-300 rounded-lg px-3 py-1.5 font-bold">
+          <button type="button" onclick="saveTeacherReminderSettings()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg">Save Time</button>
+          <button type="button" onclick="sendTeacherReminderTest()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg">Test Ping</button>
+          <span id="tr-sub-count" class="text-slate-500 font-semibold ml-auto">0 teacher devices subscribed</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: ADD / EDIT TEACHER -->
+  <div id="modal-teacher" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+        <h3 id="modal-teacher-title" class="text-base font-extrabold text-slate-900">Add Teacher</h3>
+        <button type="button" onclick="closeAdminModal('modal-teacher')" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+      </div>
+      <form id="teacher-form" onsubmit="submitTeacherForm(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="teacher-edit-id">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Full Name</label>
+          <input type="text" id="teacher-form-name" required maxlength="80" placeholder="e.g. Miss Ayesha" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Phone Number (Login ID)</label>
+          <input type="tel" id="teacher-form-phone" required placeholder="03001234567" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1" id="teacher-form-pw-label">Password</label>
+          <input type="password" id="teacher-form-password" placeholder="Min 4 characters" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Assigned Rooms (Strict Access Scope)</label>
+          <div id="teacher-rooms-checkboxes" class="flex flex-wrap gap-2"></div>
+        </div>
+        <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+          <input type="checkbox" id="teacher-form-active" checked class="w-4 h-4 accent-emerald-600">
+          <span>Active (can log in)</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeAdminModal('modal-teacher')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow">Save Teacher</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW FAMILY ADMISSION (with Smart Room Auto-Default) -->
+  <div id="modal-new-family" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+        <h3 class="text-base font-extrabold text-slate-900">New Family Admission</h3>
+        <button type="button" onclick="closeAdminModal('modal-new-family')" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark text-xs"></i></button>
+      </div>
+      <form id="new-family-form" onsubmit="submitNewFamilyForm(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Guardian / Family Name</label>
+            <input type="text" id="nf-guardian-name" required placeholder="e.g. Mr. Tariq" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Guardian Phone</label>
+            <input type="tel" id="nf-guardian-phone" required placeholder="03001234567" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Monthly Fee (Rs.)</label>
+            <input type="number" id="nf-monthly-fee" required min="0" value="3000" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Due Day (1–31)</label>
+            <input type="number" id="nf-due-day" required min="1" max="31" value="10" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <p class="font-extrabold text-slate-800">First Student</p>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Student Name</label>
+            <input type="text" id="nf-student-name" required placeholder="e.g. Ali" class="w-full border border-slate-300 rounded-xl px-3 py-2 outline-none">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Class</label>
+              <select id="nf-class-level" onchange="autoSelectRoomForClass()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 outline-none">
+                <option value="Nursery">Nursery</option><option value="Prep">Prep</option>
+                <option value="Class 1">Class 1</option><option value="Class 2">Class 2</option><option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option><option value="Class 5">Class 5</option><option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option><option value="Class 8">Class 8</option><option value="Pre-9th">Pre-9th</option>
+                <option value="Class 9" selected>Class 9</option><option value="Class 10">Class 10</option>
+                <option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Room (Auto-Suggested)</label>
+              <select id="nf-room-name" class="w-full border border-indigo-300 bg-indigo-50 font-bold text-indigo-900 rounded-xl px-2.5 py-2 outline-none">
+                <option value="Primary">Primary</option>
+                <option value="Middle">Middle</option>
+                <option value="High" selected>High</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 font-bold text-slate-700 cursor-pointer pt-1">
+          <input type="checkbox" id="nf-wa-opt-in" checked class="w-4 h-4 accent-emerald-600">
+          <span>WhatsApp Fee Reminders Opt-In (when enabled in Settings)</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeAdminModal('modal-new-family')" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow">Create Family</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-5 text-[10px] font-semibold text-slate-500" style="padding-bottom: env(safe-area-inset-bottom);">
+    <button onclick="switchTab('attendance')" id="mob-btn-attendance" class="mob-nav-btn active py-2 flex flex-col items-center gap-0.5"><i class="fa-solid fa-clipboard-user text-sm"></i><span>Roll Call</span></button>
+    <button onclick="switchTab('halls')" id="mob-btn-halls" class="mob-nav-btn py-2 flex flex-col items-center gap-0.5"><i class="fa-solid fa-door-open text-sm"></i><span>Rooms</span></button>
+    <button onclick="switchTab('teachers')" id="mob-btn-teachers" class="mob-nav-btn py-2 flex flex-col items-center gap-0.5"><i class="fa-solid fa-chalkboard-user text-sm"></i><span>Teachers</span></button>
+    <button onclick="switchTab('fees')" id="mob-btn-fees" class="mob-nav-btn py-2 flex flex-col items-center gap-0.5"><i class="fa-solid fa-receipt text-sm"></i><span>Fees</span></button>
+    <button onclick="switchTab('settings')" id="mob-btn-settings" class="mob-nav-btn py-2 flex flex-col items-center gap-0.5"><i class="fa-solid fa-gear text-sm"></i><span>Settings</span></button>
+  </nav>
+
+  <script>
+    let attendanceData = [];
+    let familiesData = [];
+    let feesData = [];
+    let teachersData = [];
+    let hallsList = ["Primary", "Middle", "High"];
+
+    function closeAdminModal(id) { document.getElementById(id)?.classList.add("hidden"); }
+
+    function defaultRoomForClass(cls) {
+      if (["Nursery", "Prep", "Class 1", "Class 2", "Class 3", "Class 4", "Class 5"].includes(cls)) return "Primary";
+      if (["Class 6", "Class 7", "Class 8"].includes(cls)) return "Middle";
+      return "High";
+    }
+
+    function autoSelectRoomForClass() {
+      const cls = document.getElementById("nf-class-level")?.value || "Class 9";
+      const roomSel = document.getElementById("nf-room-name");
+      if (roomSel) {
+        const suggested = defaultRoomForClass(cls);
+        if (Array.from(roomSel.options).some(o => o.value === suggested)) roomSel.value = suggested;
+      }
+    }
+
+    function openNewFamilyModal() {
+      const roomSel = document.getElementById("nf-room-name");
+      if (roomSel) {
+        roomSel.innerHTML = hallsList.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join("");
+        autoSelectRoomForClass();
+      }
+      document.getElementById("modal-new-family")?.classList.remove("hidden");
+    }
+
+    async function submitNewFamilyForm(e) {
+      e.preventDefault();
+      const payload = {
+        guardian_name: document.getElementById("nf-guardian-name").value.trim(),
+        guardian_phone: document.getElementById("nf-guardian-phone").value.trim(),
+        custom_monthly_fee: Number(document.getElementById("nf-monthly-fee").value || 0),
+        custom_due_day: Number(document.getElementById("nf-due-day").value || 10),
+        student_name: document.getElementById("nf-student-name").value.trim(),
+        class_level: document.getElementById("nf-class-level").value,
+        hall_name: document.getElementById("nf-room-name").value,
+        whatsapp_opt_in: Boolean(document.getElementById("nf-wa-opt-in")?.checked),
+      };
+      const res = await fetch("/api/families", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) {
+        closeAdminModal("modal-new-family");
+        document.getElementById("new-family-form").reset();
+        alert(`Family created! Parent Portal Password: ${d.password || "(saved)"}`);
+        loadFamilies();
+        loadStats();
+      } else {
+        alert(d.error || "Could not create family.");
+      }
+    }
+
+    // ----------------- TEACHERS TAB CRUD -----------------
+    async function loadTeachers() {
+      const box = document.getElementById("teachers-list-container");
+      try {
+        const res = await fetch("/api/teachers");
+        if (!res.ok) throw new Error("Failed");
+        teachersData = await res.json();
+        renderTeachersList();
+      } catch (_) {
+        if (box) box.innerHTML = `<p class="py-6 text-center col-span-full text-rose-500">Could not load teachers.</p>`;
+      }
+    }
+
+    function renderTeachersList() {
+      const box = document.getElementById("teachers-list-container");
+      if (!box) return;
+      if (!teachersData.length) {
+        box.innerHTML = `<p class="py-6 text-center col-span-full text-slate-400">No teachers added yet. Click <b>+ Add Teacher</b> to create your first teacher account.</p>`;
+        return;
+      }
+      box.innerHTML = teachersData.map(t => {
+        const rooms = (t.assigned_rooms || []).map(r =>
+          `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r === "ALL" ? "bg-indigo-100 text-indigo-800" : "bg-emerald-50 text-emerald-800 border border-emerald-200"}">${r === "ALL" ? "All Rooms" : escapeHtml(r)}</span>`
+        ).join("");
+        return `
+          <div class="p-4 rounded-xl border ${t.is_active ? "border-slate-200 bg-white" : "border-rose-200 bg-rose-50/40"} shadow-sm space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(t.name)}</p>
+                <p class="text-[11px] text-slate-500 font-semibold"><i class="fa-solid fa-phone mr-1 text-[10px]"></i>${escapeHtml(t.phone)}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${t.is_active ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${t.is_active ? "Active" : "Inactive"}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${rooms || `<span class="text-slate-400">No rooms</span>`}</div>
+            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+              <button type="button" onclick="openTeacherModal('${t.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-bold text-[11px]">Edit</button>
+              <button type="button" onclick="toggleTeacherActive('${t.id}', ${!t.is_active})" class="px-2.5 py-1 rounded-lg ${t.is_active ? "bg-amber-50 text-amber-800 hover:bg-amber-100" : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"} font-bold text-[11px]">${t.is_active ? "Disable" : "Enable"}</button>
+              <button type="button" onclick="deleteTeacher('${t.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"><i class="fa-solid fa-trash text-[11px]"></i></button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openTeacherModal(teacherId = null) {
+      const existing = teacherId ? teachersData.find(t => t.id === teacherId) : null;
+      document.getElementById("modal-teacher-title").innerText = existing ? "Edit Teacher" : "Add Teacher";
+      document.getElementById("teacher-edit-id").value = existing ? existing.id : "";
+      document.getElementById("teacher-form-name").value = existing ? existing.name : "";
+      document.getElementById("teacher-form-phone").value = existing ? existing.phone : "";
+      const pwInp = document.getElementById("teacher-form-password");
+      pwInp.value = "";
+      pwInp.required = !existing;
+      document.getElementById("teacher-form-pw-label").innerText = existing ? "Reset Password (leave blank to keep current)" : "Password";
+      document.getElementById("teacher-form-active").checked = existing ? Boolean(existing.is_active) : true;
+
+      const assigned = new Set(existing ? (existing.assigned_rooms || []) : []);
+      const wrap = document.getElementById("teacher-rooms-checkboxes");
+      const allOptions = [...hallsList, "ALL"];
+      wrap.innerHTML = allOptions.map(r => `
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer font-bold text-slate-700">
+          <input type="checkbox" name="teacher-room-cb" value="${escapeHtml(r)}" ${assigned.has(r) ? "checked" : ""} class="accent-emerald-600">
+          <span>${r === "ALL" ? "All Rooms" : escapeHtml(r)}</span>
+        </label>`).join("");
+      document.getElementById("modal-teacher")?.classList.remove("hidden");
+    }
+
+    async function submitTeacherForm(e) {
+      e.preventDefault();
+      const id = document.getElementById("teacher-edit-id").value;
+      const rooms = Array.from(document.querySelectorAll('input[name="teacher-room-cb"]:checked')).map(cb => cb.value);
+      if (!rooms.length) { alert("Please select at least one room."); return; }
+      const payload = {
+        name: document.getElementById("teacher-form-name").value.trim(),
+        phone: document.getElementById("teacher-form-phone").value.trim(),
+        assigned_rooms: rooms,
+        is_active: document.getElementById("teacher-form-active").checked,
+      };
+      const pw = document.getElementById("teacher-form-password").value.trim();
+      if (pw) payload.password = pw;
+
+      const res = await fetch(id ? `/api/teachers/${id}` : "/api/teachers", {
+        method: id ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) { closeAdminModal("modal-teacher"); loadTeachers(); }
+      else alert(d.error || "Could not save teacher.");
+    }
+
+    async function toggleTeacherActive(id, nextActive) {
+      const res = await fetch(`/api/teachers/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: nextActive })
+      });
+      if (res.ok) loadTeachers();
+    }
+
+    async function deleteTeacher(id) {
+      if (!confirm("Delete this teacher account?")) return;
+      const res = await fetch(`/api/teachers/${id}`, { method: "DELETE" });
+      if (res.ok) loadTeachers();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function getPktTodayIso() {
+      try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date()); }
+      catch (_) { return new Date().toISOString().split("T")[0]; }
+    }
+
+    function toggleClearBtn(inputId, btnId) {
+      const inp = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      if (inp && btn) btn.classList.toggle("hidden", !inp.value);
+    }
+
+    function clearSearchInput(inputId, btnId, cb) {
+      const inp = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      if (inp) { inp.value = ""; inp.focus(); }
+      if (btn) btn.classList.add("hidden");
+      if (typeof cb === "function") cb();
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      document.getElementById(`tab-${tab}`)?.classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(`tab-btn-${tab}`)?.classList.add("active");
+      document.querySelectorAll(".mob-nav-btn").forEach(el => el.classList.remove("active"));
+      document.getElementById(`mob-btn-${tab}`)?.classList.add("active");
+
+      if (tab === "attendance") loadAttendance();
+      else if (tab === "halls") loadHalls();
+      else if (tab === "teachers") loadTeachers();
+      else if (tab === "families") loadFamilies();
+      else if (tab === "fees") loadFees();
+      else if (tab === "announcements") loadAnnouncements();
+      else if (tab === "quizzes") loadQuizzes();
+      else if (tab === "settings") loadSettings();
+    }
+
+    function switchAttendanceView(view) {
+      document.getElementById("att-view-daily")?.classList.toggle("hidden", view !== "daily");
+      document.getElementById("att-view-history")?.classList.toggle("hidden", view !== "history");
+      if (view === "history") loadAttendanceHistory();
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch("/api/stats");
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById("stat-students").innerText = d.total_students ?? 0;
+        document.getElementById("stat-families").innerText = d.total_families ?? 0;
+        document.getElementById("stat-present").innerText = `${d.present_today ?? 0} Present`;
+        document.getElementById("stat-absent").innerText = `(${d.absent_today ?? 0} Absent)`;
+      } catch (_) {}
+    }
+
+    async function loadHalls() {
+      try {
+        const res = await fetch("/api/halls");
+        if (!res.ok) return;
+        const d = await res.json();
+        hallsList = Array.isArray(d.halls) && d.halls.length ? d.halls : ["Primary", "Middle", "High"];
+        ["att-hall-filter", "att-hist-hall"].forEach(id => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const prev = sel.value || "ALL";
+          sel.innerHTML = `<option value="ALL">All Rooms</option>` + hallsList.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join("");
+          sel.value = (prev === "ALL" || hallsList.includes(prev)) ? prev : "ALL";
+        });
+        const box = document.getElementById("halls-list-container");
+        if (box) {
+          box.innerHTML = hallsList.map(h => `
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <span class="text-sm font-extrabold text-slate-900">${escapeHtml(h)}</span>
+              <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">Active Room</span>
+            </div>`).join("");
+        }
+      } catch (_) {}
+    }
+
+    async function addNewHall(e) {
+      e.preventDefault();
+      const inp = document.getElementById("new-hall-name");
+      const name = (inp?.value || "").trim();
+      if (!name) return;
+      const res = await fetch("/api/halls", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) { inp.value = ""; loadHalls(); }
+      else alert(d.error || "Could not add room.");
+    }
+
+    async function loadAttendance() {
+      const dateStr = document.getElementById("att-date-picker")?.value || getPktTodayIso();
+      const hall = document.getElementById("att-hall-filter")?.value || "ALL";
+      try {
+        const [res, stRes] = await Promise.all([
+          fetch(`/api/attendance?date=${dateStr}&hall=${encodeURIComponent(hall)}`),
+          fetch(`/api/attendance/hall-status?date=${dateStr}`)
+        ]);
+        if (res.ok) {
+          attendanceData = await res.json();
+          const draftCount = attendanceData.filter(s => s.is_draft).length;
+          const draftBanner = document.getElementById("admin-draft-banner");
+          const draftTxt = document.getElementById("admin-draft-banner-text");
+          if (draftBanner) draftBanner.classList.toggle("hidden", draftCount === 0);
+          if (draftTxt && draftCount > 0) draftTxt.innerText = `Draft saved for staff (${draftCount} pending) — click Save Attendance to update parents & send absent alerts.`;
+          filterAttendanceList();
+        }
+        if (stRes.ok) {
+          const st = await stRes.json();
+          const strip = document.getElementById("admin-hall-status-strip");
+          if (strip) {
+            strip.innerHTML = (st.halls || []).map(h => {
+              const byTxt = (h.marked_by || []).length ? ` · ${h.marked_by.join(", ")}` : "";
+              const cls = h.status === "DONE" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : h.status === "DRAFT" ? "bg-amber-50 text-amber-900 border-amber-300" : h.status === "PARTIAL" ? "bg-indigo-50 text-indigo-800 border-indigo-200" : "bg-amber-50 text-amber-800 border-amber-200";
+              const lbl = h.status === "DONE" ? `${h.hall_name}: Taken (${h.saved}/${h.total}${byTxt})` : h.status === "DRAFT" ? `${h.hall_name}: Draft (${h.draft || 0} unsaved${byTxt})` : h.status === "PARTIAL" ? `${h.hall_name}: Partial (${h.saved}/${h.total}${byTxt})` : `${h.hall_name}: Not taken (${h.saved}/${h.total})`;
+              return `<button type="button" onclick="document.getElementById('att-hall-filter').value='${escapeHtml(h.hall_name)}'; loadAttendance();" class="px-2 py-1 rounded-lg border font-bold ${cls}">${escapeHtml(lbl)}</button>`;
+            }).join("");
+          }
+        }
+      } catch (_) {}
+    }
+
+    function getFilteredAttendance() {
+      const cls = document.getElementById("att-class-filter")?.value || "ALL";
+      const q = (document.getElementById("att-search")?.value || "").trim().toLowerCase();
+      return attendanceData.filter(s => {
+        if (cls !== "ALL" && s.class_level !== cls) return false;
+        if (q && !`${s.name} ${s.guardian_name} ${s.class_level}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function filterAttendanceList() {
+      const list = getFilteredAttendance();
+      const tbody = document.getElementById("attendance-tbody");
+      const cards = document.getElementById("attendance-mobile-cards");
+      if (!list.length) {
+        if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">No students found.</td></tr>`;
+        if (cards) cards.innerHTML = `<p class="py-6 text-center text-slate-400 text-xs">No students found.</p>`;
+        return;
+      }
+      if (tbody) {
+        tbody.innerHTML = list.map(s => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2.5 px-4 font-bold text-slate-900">${escapeHtml(s.name)}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-600">${escapeHtml(s.class_level)} · <span class="font-bold text-indigo-700">${escapeHtml(s.hall_name)}</span></td>
+            <td class="py-2.5 px-4 text-xs text-slate-500">${escapeHtml(s.guardian_name)} (${escapeHtml(s.guardian_phone)})</td>
+            <td class="py-2.5 px-4 text-center">
+              <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100">
+                <button onclick="setStudentStatus('${s.student_id}','PRESENT')" class="px-2 py-1 rounded-md text-xs font-bold ${s.status === "PRESENT" ? "bg-emerald-600 text-white" : "text-slate-500"}">P</button>
+                <button onclick="setStudentStatus('${s.student_id}','LEAVE')" class="px-2 py-1 rounded-md text-xs font-bold ${s.status === "LEAVE" ? "bg-amber-500 text-white" : "text-slate-500"}">L</button>
+                <button onclick="setStudentStatus('${s.student_id}','ABSENT')" class="px-2 py-1 rounded-md text-xs font-bold ${s.status === "ABSENT" ? "bg-rose-600 text-white" : "text-slate-500"}">A</button>
+              </div>
+            </td>
+            <td class="py-2.5 px-4 text-right text-xs text-slate-400">${escapeHtml(s.marked_by || "")}</td>
+          </tr>`).join("");
+      }
+      if (cards) {
+        cards.innerHTML = list.map(s => `
+          <div class="p-3 bg-white border border-slate-200 rounded-xl flex justify-between items-center gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(s.name)}</p>
+              <p class="text-[10px] text-slate-500">${escapeHtml(s.class_level)} · ${escapeHtml(s.hall_name)}</p>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100 shrink-0">
+              <button onclick="setStudentStatus('${s.student_id}','PRESENT')" class="px-2 py-1 rounded text-[11px] font-bold ${s.status === "PRESENT" ? "bg-emerald-600 text-white" : "text-slate-500"}">P</button>
+              <button onclick="setStudentStatus('${s.student_id}','LEAVE')" class="px-2 py-1 rounded text-[11px] font-bold ${s.status === "LEAVE" ? "bg-amber-500 text-white" : "text-slate-500"}">L</button>
+              <button onclick="setStudentStatus('${s.student_id}','ABSENT')" class="px-2 py-1 rounded text-[11px] font-bold ${s.status === "ABSENT" ? "bg-rose-600 text-white" : "text-slate-500"}">A</button>
+            </div>
+          </div>`).join("");
+      }
+    }
+
+    function setStudentStatus(id, status) {
+      const s = attendanceData.find(x => x.student_id === id);
+      if (s) { s.status = status; filterAttendanceList(); }
+    }
+
+    function markAllPresent() {
+      getFilteredAttendance().forEach(s => { s.status = "PRESENT"; });
+      filterAttendanceList();
+    }
+
+    function markFilteredLeave() {
+      getFilteredAttendance().forEach(s => { s.status = "LEAVE"; });
+      filterAttendanceList();
+    }
+
+    async function saveAttendance() {
+      const dateStr = document.getElementById("att-date-picker")?.value || getPktTodayIso();
+      const filtered = getFilteredAttendance();
+      if (!filtered.length) return;
+      const res = await fetch(`/api/attendance?date=${dateStr}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ records: filtered.map(s => ({ student_id: s.student_id, status: s.status })), marked_by: "Admin", draft: false })
+      });
+      if (res.ok) { alert(`Attendance saved (${filtered.length} students).`); loadAttendance(); loadStats(); }
+    }
+
+    async function loadAttendanceHistory() {
+      const start = document.getElementById("att-hist-start")?.value || "";
+      const end = document.getElementById("att-hist-end")?.value || "";
+      const hall = document.getElementById("att-hist-hall")?.value || "ALL";
+      const box = document.getElementById("att-hist-classes-container");
+      const res = await fetch(`/api/attendance/history?start_date=${start}&end_date=${end}&hall=${encodeURIComponent(hall)}`);
+      if (!res.ok) return;
+      const d = await res.json();
+      if (box) {
+        box.innerHTML = (d.classes || []).length
+          ? d.classes.map(c => `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><p class="font-bold text-slate-900">${escapeHtml(c.class_level)} (${c.student_count} students · ${c.attendance_rate ?? "—"}%)</p></div>`).join("")
+          : `<p class="text-slate-400">No attendance history in this range.</p>`;
+      }
+    }
+
+    async function loadFamilies() {
+      const res = await fetch("/api/families");
+      if (!res.ok) return;
+      familiesData = await res.json();
+      document.getElementById("fam-stat-total").innerText = familiesData.length;
+      document.getElementById("fam-stat-total-2").innerText = familiesData.length;
+      document.getElementById("fam-stat-logged").innerText = familiesData.filter(f => f.has_logged_in).length;
+      document.getElementById("fam-stat-push").innerText = familiesData.filter(f => f.push_subscribed).length;
+      renderFamilyDirectory();
+    }
+
+    function renderFamilyDirectory() {
+      const q = (document.getElementById("family-search")?.value || "").trim().toLowerCase();
+      const box = document.getElementById("families-container");
+      const list = familiesData.filter(f => !q || `${f.guardian_name} ${f.guardian_phone} ${(f.students || []).map(s => s.name).join(" ")}`.toLowerCase().includes(q));
+      if (box) {
+        box.innerHTML = list.length
+          ? list.map(f => {
+              const opted = f.whatsapp_opt_in !== false;
+              return `
+                <div class="p-3 bg-white border border-slate-200 rounded-xl flex flex-wrap justify-between items-center gap-2 text-xs">
+                  <div>
+                    <p class="font-bold text-slate-900">${escapeHtml(f.guardian_name)}</p>
+                    <p class="text-slate-500">${escapeHtml(f.guardian_phone)} · ${(f.students || []).length} student(s) · Rs. ${f.custom_monthly_fee || 0}</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="toggleFamilyWaOptIn('${f.id}', ${!opted})" title="Toggle WhatsApp Fee Reminder Opt-In" class="px-2.5 py-1 rounded-full font-bold text-[10px] border transition ${opted ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-slate-100 text-slate-500 border-slate-200"}">
+                      <i class="fa-brands fa-whatsapp mr-1"></i>${opted ? "WA Opt-In: ON" : "WA Opt-In: OFF"}
+                    </button>
+                  </div>
+                </div>`;
+            }).join("")
+          : `<p class="text-xs text-slate-400 py-4 text-center">No families yet.</p>`;
+      }
+    }
+
+    async function toggleFamilyWaOptIn(familyId, nextVal) {
+      const res = await fetch(`/api/families/${familyId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ whatsapp_opt_in: nextVal })
+      });
+      if (res.ok) loadFamilies();
+    }
+
+    let currentFeeSettings = {};
+    async function loadFees() {
+      const m = document.getElementById("fee-month-picker")?.value || "";
+      const res = await fetch(`/api/fees${m ? `?month=${encodeURIComponent(m)}` : ""}`);
+      if (!res.ok) return;
+      const d = await res.json();
+      document.getElementById("ledger-month-title").innerText = d.month_year || "";
+      feesData = d.fees || [];
+      currentFeeSettings = d.settings || {};
+      renderFeesTable();
+    }
+
+    function buildManualFeeWhatsAppUrl(f) {
+      const digits = String(f.guardian_phone || "").replace(/\D/g, "");
+      if (!digits) return "";
+      const wa = digits.startsWith("0092") ? "92" + digits.slice(4) : digits.startsWith("0") ? "92" + digits.slice(1) : digits;
+      const month = document.getElementById("ledger-month-title")?.innerText || "this month";
+      const msg = `Assalam-o-Alaikum ${f.guardian_name}, friendly reminder that your Pearl Academy ${month} tuition fee (Rs. ${f.base_fee}) is due on the ${f.due_day}. Thank you!`;
+      return `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function renderFeesTable() {
+      const q = (document.getElementById("fee-search")?.value || "").trim().toLowerCase();
+      const list = feesData.filter(f => !q || `${f.guardian_name} ${f.guardian_phone} ${(f.kids || []).join(" ")}`.toLowerCase().includes(q));
+      const box = document.getElementById("fees-list-container");
+      const enabledMethods = (currentFeeSettings.payment_methods || []).filter(m => m && m.enabled !== false);
+      const methodOpts = [`<option value="CASH">Cash</option>`]
+        .concat(enabledMethods.map(m => `<option value="${escapeHtml(m.label)}">${escapeHtml(m.label)}</option>`))
+        .join("");
+      if (box) {
+        box.innerHTML = list.length
+          ? list.map(f => {
+              const isPaid = f.status === "PAID";
+              const waUrl = !isPaid ? buildManualFeeWhatsAppUrl(f) : "";
+              return `
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <p class="font-bold text-slate-900">${escapeHtml(f.guardian_name)}</p>
+                    <p class="text-slate-500">${escapeHtml((f.kids || []).join(", "))} · Due: ${f.due_day} · Rs. ${f.base_fee}</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2.5 py-1 rounded-full font-bold ${isPaid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(f.status)}${f.payment_method ? ` (${escapeHtml(f.payment_method)})` : ""}</span>
+                    ${!isPaid ? `<select id="fee-method-${f.family_id}" class="border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold">${methodOpts}</select>` : ""}
+                    <button type="button" onclick="markFamilyFeePaid('${f.family_id}', ${!isPaid})" class="px-2.5 py-1 rounded-lg font-bold text-[11px] ${isPaid ? "bg-slate-200 text-slate-700" : "bg-emerald-600 text-white"}">${isPaid ? "Unmark" : "Mark Paid"}</button>
+                    ${!isPaid ? `<button type="button" onclick="sendFeePushReminder('${f.family_id}', false)" title="Send App Push (+ WhatsApp if enabled)" class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px]"><i class="fa-solid fa-bell"></i></button>` : ""}
+                    ${waUrl ? `<a href="${waUrl}" target="_blank" rel="noopener" title="1-Tap Manual WhatsApp Reminder" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px]"><i class="fa-brands fa-whatsapp"></i></a>` : ""}
+                  </div>
+                </div>`;
+            }).join("")
+          : `<p class="text-slate-400 py-4 text-center">No fee records found.</p>`;
+      }
+    }
+
+    async function markFamilyFeePaid(familyId, isPaid) {
+      const m = document.getElementById("fee-month-picker")?.value || "";
+      const method = document.getElementById(`fee-method-${familyId}`)?.value || "CASH";
+      const res = await fetch("/api/fees/mark-paid", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ family_id: familyId, is_paid: isPaid, payment_method: method, month: m })
+      });
+      if (res.ok) loadFees();
+      else { const d = await res.json().catch(() => ({})); alert(d.error || "Could not update fee status."); }
+    }
+
+    async function sendFeePushReminder(familyId, sendAll) {
+      const res = await fetch("/api/fees/send-reminder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ family_id: familyId, send_all: sendAll }) });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) alert(`Reminders processed: ${d.sent || 0} pushed to ${d.targets || 0} family(s).`);
+      else alert(d.error || "Could not send fee reminders.");
+    }
+
+    async function loadAnnouncements() {
+      const res = await fetch("/api/announcements");
+      const list = res.ok ? await res.json() : [];
+      const box = document.getElementById("announcements-feed");
+      if (box) {
+        box.innerHTML = list.length
+          ? list.map(a => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="font-bold text-slate-900">${escapeHtml(a.title)}</p><p class="text-slate-600 mt-1">${escapeHtml(a.message)}</p></div>`).join("")
+          : `<p class="text-slate-400">No announcements published yet.</p>`;
+      }
+    }
+
+    async function submitAnnouncement(e) {
+      e.preventDefault();
+      const res = await fetch("/api/announcements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: document.getElementById("ann-title").value.trim(),
+          message: document.getElementById("ann-message").value.trim(),
+          target_class: "ALL",
+          send_push: document.getElementById("ann-send-push").checked
+        })
+      });
+      if (res.ok) { document.getElementById("announcement-form").reset(); loadAnnouncements(); }
+    }
+
+    async function loadQuizzes() {
+      const res = await fetch("/api/quizzes");
+      const list = res.ok ? await res.json() : [];
+      const box = document.getElementById("quizzes-container");
+      if (box) {
+        box.innerHTML = list.length
+          ? list.map(q => `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200"><p class="font-bold text-slate-900">${escapeHtml(q.title)}</p><p class="text-slate-500">${escapeHtml(q.class_level)} · ${escapeHtml(q.subject)} · Total ${q.total_marks}</p></div>`).join("")
+          : `<p class="text-slate-400">No quizzes created yet.</p>`;
+      }
+    }
+
+    let settingsPaymentMethods = [];
+
+    function applyPaymentPreset() {
+      const preset = document.getElementById("pm-preset")?.value || "";
+      if (preset) document.getElementById("pm-label").value = preset;
+    }
+
+    function renderSettingsPaymentMethods() {
+      const box = document.getElementById("settings-payment-methods-list");
+      if (!box) return;
+      if (!settingsPaymentMethods.length) {
+        box.innerHTML = `<p class="text-slate-400 py-2">No online payment accounts added yet. Parents will see Cash only until you add one below.</p>`;
+        return;
+      }
+      box.innerHTML = settingsPaymentMethods.map((m, idx) => `
+        <div class="p-3 rounded-xl border ${m.enabled !== false ? "border-slate-200 bg-white" : "border-slate-200 bg-slate-50 opacity-60"} flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-extrabold text-slate-900">${escapeHtml(m.label)} <span class="font-semibold text-indigo-700">(+Rs. ${Number(m.extra_fee || 0)})</span></p>
+            <p class="text-slate-600">${escapeHtml(m.account_title)} · <span class="font-mono font-bold">${escapeHtml(m.account_number)}</span></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="movePaymentMethod(${idx}, -1)" ${idx === 0 ? "disabled" : ""} class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30"><i class="fa-solid fa-arrow-up text-[10px]"></i></button>
+            <button type="button" onclick="movePaymentMethod(${idx}, 1)" ${idx === settingsPaymentMethods.length - 1 ? "disabled" : ""} class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30"><i class="fa-solid fa-arrow-down text-[10px]"></i></button>
+            <button type="button" onclick="togglePaymentMethod(${idx})" class="px-2.5 py-1 rounded font-bold text-[11px] ${m.enabled !== false ? "bg-emerald-50 text-emerald-800" : "bg-slate-200 text-slate-600"}">${m.enabled !== false ? "Enabled" : "Hidden"}</button>
+            <button type="button" onclick="deletePaymentMethod(${idx})" class="p-1.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600"><i class="fa-solid fa-trash text-[10px]"></i></button>
+          </div>
+        </div>`).join("");
+    }
+
+    function addPaymentMethodItem() {
+      const label = document.getElementById("pm-label").value.trim();
+      const account_title = document.getElementById("pm-title").value.trim() || "Pearl Academy";
+      const account_number = document.getElementById("pm-number").value.trim();
+      const extra_fee = Number(document.getElementById("pm-extra-fee").value || 0);
+      if (!label || !account_number) { alert("Enter both Method Label and Account Number."); return; }
+      settingsPaymentMethods.push({ id: `pm-${Date.now()}`, label, account_title, account_number, extra_fee: Math.max(0, extra_fee), enabled: true });
+      document.getElementById("pm-label").value = "";
+      document.getElementById("pm-title").value = "";
+      document.getElementById("pm-number").value = "";
+      document.getElementById("pm-extra-fee").value = "0";
+      document.getElementById("pm-preset").value = "";
+      renderSettingsPaymentMethods();
+    }
+
+    function movePaymentMethod(idx, delta) {
+      const target = idx + delta;
+      if (target < 0 || target >= settingsPaymentMethods.length) return;
+      [settingsPaymentMethods[idx], settingsPaymentMethods[target]] = [settingsPaymentMethods[target], settingsPaymentMethods[idx]];
+      renderSettingsPaymentMethods();
+    }
+
+    function togglePaymentMethod(idx) {
+      settingsPaymentMethods[idx].enabled = settingsPaymentMethods[idx].enabled === false;
+      renderSettingsPaymentMethods();
+    }
+
+    function deletePaymentMethod(idx) {
+      settingsPaymentMethods.splice(idx, 1);
+      renderSettingsPaymentMethods();
+    }
+
+    function updateWaStatusBadge() {
+      const on = Boolean(document.getElementById("wa-enabled")?.checked);
+      const badge = document.getElementById("wa-status-badge");
+      if (!badge) return;
+      if (on) {
+        badge.className = "px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200";
+        badge.innerText = "Active (App Push + WhatsApp)";
+      } else {
+        badge.className = "px-3 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200";
+        badge.innerText = "Inactive (Free App Push Active)";
+      }
+    }
+
+    async function loadSettings() {
+      const [res, trRes] = await Promise.all([fetch("/api/settings"), fetch("/api/teacher-reminder-settings")]);
+      if (res.ok) {
+        const d = await res.json();
+        document.getElementById("set-online-fee").value = d.online_extra_fee ?? 0;
+        settingsPaymentMethods = Array.isArray(d.payment_methods) ? d.payment_methods : [];
+        renderSettingsPaymentMethods();
+        document.getElementById("wa-enabled").checked = Boolean(d.whatsapp_enabled);
+        document.getElementById("wa-phone-id").value = d.whatsapp_phone_number_id || "";
+        document.getElementById("wa-template-name").value = d.whatsapp_template_name || "";
+        document.getElementById("wa-query-contact").value = d.whatsapp_query_contact || "";
+        document.getElementById("wa-access-token").value = "";
+        document.getElementById("wa-token-saved-tag")?.classList.toggle("hidden", !d.whatsapp_has_token);
+        const maskEl = document.getElementById("wa-token-masked-label");
+        if (maskEl) maskEl.innerText = d.whatsapp_token_masked || "";
+        updateWaStatusBadge();
+      }
+      if (trRes.ok) {
+        const tr = await trRes.json();
+        document.getElementById("tr-enabled").checked = Boolean(tr.enabled);
+        document.getElementById("tr-time").value = tr.time || "16:35";
+        document.getElementById("tr-sub-count").innerText = `${tr.subscribed_devices || 0} teacher device(s) subscribed`;
+      }
+    }
+
+    async function saveSettings(e) {
+      if (e) e.preventDefault();
+      const payload = {
+        online_extra_fee: Number(document.getElementById("set-online-fee").value || 0),
+        payment_methods: settingsPaymentMethods,
+        whatsapp_enabled: Boolean(document.getElementById("wa-enabled")?.checked),
+        whatsapp_phone_number_id: (document.getElementById("wa-phone-id")?.value || "").trim(),
+        whatsapp_template_name: (document.getElementById("wa-template-name")?.value || "").trim(),
+        whatsapp_query_contact: (document.getElementById("wa-query-contact")?.value || "").trim(),
+      };
+      const newToken = (document.getElementById("wa-access-token")?.value || "").trim();
+      if (newToken) payload.whatsapp_access_token = newToken;
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) { alert("Settings saved!"); loadSettings(); }
+      else alert(d.error || "Could not save settings.");
+    }
+
+    async function sendTestWhatsApp() {
+      const phone = (document.getElementById("wa-test-phone")?.value || "").trim();
+      if (!phone) { alert("Enter a test phone number (e.g. 03001234567)."); return; }
+      const res = await fetch("/api/settings/test-whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) alert(`Test WhatsApp sent to ${d.to}!`);
+      else alert(d.error || "WhatsApp test failed.");
+    }
+
+    async function saveTeacherReminderSettings() {
+      const res = await fetch("/api/teacher-reminder-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: document.getElementById("tr-enabled").checked, time: document.getElementById("tr-time").value })
+      });
+      if (res.ok) alert("Teacher attendance reminder settings saved!");
+    }
+
+    async function sendTeacherReminderTest() {
+      const res = await fetch("/api/teacher-reminder/send-now", { method: "POST" });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok) alert(`Sent to ${d.sent || 0} / ${d.total_devices || 0} subscribed teacher device(s).`);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const today = getPktTodayIso();
+      const dp = document.getElementById("att-date-picker");
+      if (dp) dp.value = today;
+      const hs = document.getElementById("att-hist-start");
+      const he = document.getElementById("att-hist-end");
+      if (hs) hs.value = today.slice(0, 8) + "01";
+      if (he) he.value = today;
+      const fm = document.getElementById("fee-month-picker");
+      if (fm) fm.value = today.slice(0, 7);
+
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+      const updateBanner = () => document.getElementById("admin-offline-banner")?.classList.toggle("hidden", navigator.onLine);
+      updateBanner();
+      window.addEventListener("online", updateBanner);
+      window.addEventListener("offline", updateBanner);
+
+      document.querySelectorAll('a[href="/logout"]').forEach(link => {
+        link.addEventListener("click", async (ev) => {
+          ev.preventDefault();
+          if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+            try {
+              await new Promise(resolve => {
+                const ch = new MessageChannel();
+                const t = setTimeout(resolve, 400);
+                ch.port1.onmessage = () => { clearTimeout(t); resolve(); };
+                navigator.serviceWorker.controller.postMessage({ type: "CLEAR_PRIVATE_CACHE", role: "admin" }, [ch.port2]);
+              });
+            } catch (_) {}
+          }
+          window.location.href = "/logout";
+        });
+      });
+
+      loadAttendance();
+      loadHalls();
+      loadStats();
+    });
+  </script>
+</body>
+</html>

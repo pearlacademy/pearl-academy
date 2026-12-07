@@ -1,0 +1,134 @@
+/* Pearl Academy — Modular CSS Variable Theme
+ * Swap these custom properties in Phase 6 once final Pearl Academy brand colors arrive.
+ * Semantic colors (emerald = Present/Paid, amber = Leave/Pending, rose = Absent/Overdue)
+ * remain untouched for high readability and accessibility.
+ */
+
+:root {
+  --pearl-bg: #f6f8fa;
+  --pearl-surface: #ffffff;
+  --pearl-surface-muted: #f1f5f9;
+  --pearl-surface-subtle: #e9eff5;
+  --pearl-border: #dce4ec;
+  --pearl-border-soft: #e9eff5;
+  --pearl-border-strong: #c5d1de;
+  --pearl-primary: #0f4c5c;
+  --pearl-primary-deep: #0a3642;
+  --pearl-accent-soft: #e6f3f6;
+  --pearl-accent-border: #b6dbe3;
+  --pearl-text: #16232e;
+  --pearl-frame-backdrop: #0b222c;
+}
+
+body {
+  background-color: var(--pearl-bg) !important;
+  color: var(--pearl-text);
+}
+
+/* Mobile-framed portals keep a clean deep backdrop on wide desktop screens */
+body:has(.mobile-frame) {
+  background-color: var(--pearl-frame-backdrop) !important;
+}
+
+.mobile-frame {
+  background-color: var(--pearl-bg) !important;
+}
+
+/* Surfaces & borders */
+.bg-white {
+  background-color: var(--pearl-surface) !important;
+}
+
+.bg-slate-50 {
+  background-color: var(--pearl-surface-muted) !important;
+}
+
+.bg-slate-100 {
+  background-color: var(--pearl-surface-subtle) !important;
+}
+
+.bg-slate-900 {
+  background-color: var(--pearl-primary-deep) !important;
+}
+
+.border-slate-200 {
+  border-color: var(--pearl-border) !important;
+}
+
+.border-slate-100 {
+  border-color: var(--pearl-border-soft) !important;
+}
+
+.border-slate-300 {
+  border-color: var(--pearl-border-strong) !important;
+}
+
+.border-slate-800 {
+  border-color: var(--pearl-primary) !important;
+}
+
+/* Crisp white form inputs for maximum readability */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  background-color: #ffffff !important;
+  border-color: var(--pearl-border-strong);
+}
+
+/* Primary Pearl Academy brand buttons & accents */
+.bg-blue-600,
+.bg-indigo-600 {
+  background-color: var(--pearl-primary) !important;
+}
+
+.hover\:bg-blue-700:hover,
+.hover\:bg-indigo-700:hover,
+.bg-blue-700,
+.bg-indigo-700 {
+  background-color: var(--pearl-primary-deep) !important;
+}
+
+.bg-blue-50,
+.bg-indigo-50 {
+  background-color: var(--pearl-accent-soft) !important;
+}
+
+.border-blue-200,
+.border-indigo-200,
+.border-blue-100,
+.border-indigo-100 {
+  border-color: var(--pearl-accent-border) !important;
+}
+
+.text-blue-600,
+.text-blue-700,
+.text-indigo-600,
+.text-indigo-700 {
+  color: var(--pearl-primary) !important;
+}
+
+.text-blue-900,
+.text-indigo-900,
+.text-indigo-950 {
+  color: var(--pearl-primary-deep) !important;
+}
+
+.text-blue-100 {
+  color: #d6edf2 !important;
+}
+
+/* Active tabs & navigation highlights */
+.tab-btn.active {
+  border-bottom-color: var(--pearl-primary) !important;
+  color: var(--pearl-primary-deep) !important;
+}
+
+.mob-nav-btn.active {
+  color: var(--pearl-primary-deep) !important;
+}
+
+.child-tab.active {
+  background-color: var(--pearl-primary) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 10px -2px rgba(15, 76, 92, 0.35) !important;
+}

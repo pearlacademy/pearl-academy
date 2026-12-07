@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Pearl Academy — Staff Login</title>
+  <link rel="manifest" href="{{ '/static/manifest-teacher.json' if role == 'teacher' else '/static/manifest-admin.json' }}">
+  <link rel="icon" type="image/png" href="/static/favicon.png">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <meta name="theme-color" content="#0f4c5c">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/pearl-theme.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-white rounded-2xl shadow-lg border border-slate-200 p-6 space-y-5">
+    <div class="text-center space-y-2">
+      <img src="/static/icon-192.png" alt="Pearl Academy" class="w-16 h-16 mx-auto rounded-2xl border-2 border-slate-200 shadow-md">
+      <h1 class="text-lg font-extrabold text-slate-900">PEARL ACADEMY</h1>
+      <p class="text-xs text-slate-500">Admin &amp; Teacher Portal Login</p>
+    </div>
+
+    {% if error %}
+    <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login" class="space-y-4">
+      <input type="hidden" name="next" value="{{ next_url }}">
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Select Role</label>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="role" value="admin" onchange="toggleTeacherFields()" class="peer hidden" {% if role != 'teacher' %}checked{% endif %}>
+            <div class="py-2.5 px-3 text-center rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition">
+              <i class="fa-solid fa-shield-halved mr-1"></i> Admin
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="role" value="teacher" onchange="toggleTeacherFields()" class="peer hidden" {% if role == 'teacher' %}checked{% endif %}>
+            <div class="py-2.5 px-3 text-center rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
+              <i class="fa-solid fa-chalkboard-user mr-1"></i> Teacher
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div id="teacher-phone-wrap" class="{% if role != 'teacher' %}hidden{% endif %}">
+        <label for="teacher-phone" class="block text-xs font-bold text-slate-700 mb-1.5">Teacher Phone Number</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+            <i class="fa-solid fa-phone text-xs"></i>
+          </span>
+          <input type="tel" id="teacher-phone" name="phone" value="{{ teacher_phone or '' }}" placeholder="03001234567" class="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+      </div>
+
+      <div>
+        <label for="staff-password" class="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+        <div class="relative">
+          <input type="password" id="staff-password" name="password" required autofocus placeholder="Enter your password" class="w-full px-3.5 py-2.5 pr-10 border border-slate-300 rounded-xl text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+          <button type="button" onclick="toggleStaffPw()" aria-label="Toggle password visibility" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+            <i id="pw-eye" class="fa-solid fa-eye text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition">
+        Sign In <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>
+      </button>
+      <p class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 text-center font-semibold">
+        <i class="fa-solid fa-circle-check mr-1"></i> One-time login — stays signed in on this device.
+      </p>
+    </form>
+
+    <div class="pt-4 border-t border-slate-100 text-center">
+      <a href="/parent" class="text-xs font-bold text-indigo-600 hover:underline">
+        <i class="fa-solid fa-mobile-screen mr-1"></i> Looking for Parent / Student Portal?
+      </a>
+    </div>
+  </div>
+
+  <script>
+    function toggleTeacherFields() {
+      const wrap = document.getElementById("teacher-phone-wrap");
+      const phoneInput = document.getElementById("teacher-phone");
+      if (!wrap) return;
+      const isTeacher = document.querySelector('input[name="role"]:checked')?.value === "teacher";
+      wrap.classList.toggle("hidden", !isTeacher);
+      if (phoneInput) phoneInput.required = isTeacher;
+    }
+
+    function toggleStaffPw() {
+      const input = document.getElementById("staff-password");
+      const icon = document.getElementById("pw-eye");
+      if (input.type === "password") {
+        input.type = "text";
+        icon.classList.replace("fa-eye", "fa-eye-slash");
+      } else {
+        input.type = "password";
+        icon.classList.replace("fa-eye-slash", "fa-eye");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", toggleTeacherFields);
+  </script>
+</body>
+</html>

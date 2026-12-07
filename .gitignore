@@ -1,0 +1,32 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Private seed scripts & runtime data files
+seed_data.py
+notifications_history.json
+parent_activity.json
+push_subscriptions.json
+teacher_push_subscriptions.json
+teacher_reminder_settings.json
+teacher_reminder_log.json
+fee_reminder_log.json
+sunday_schedule.json
+halls.json
+announcement_templates.json
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+
+# Local screenshots & OS clutter
+Screenshot*.png
+.DS_Store
+Thumbs.db
