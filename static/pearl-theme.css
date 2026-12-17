@@ -118,6 +118,21 @@ textarea {
 }
 
 /* Active tabs & navigation highlights */
+.tab-btn {
+  border-radius: 0.75rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.tab-btn:hover {
+  background-color: var(--pearl-surface-muted);
+  color: var(--pearl-primary-deep);
+}
+.tab-btn.active {
+  background-color: var(--pearl-accent-soft) !important;
+  color: var(--pearl-primary-deep) !important;
+  font-weight: 800 !important;
+  border-bottom: none !important;
+  box-shadow: inset 3px 0 0 var(--pearl-primary);
+}
 .tab-btn.active {
   border-bottom-color: var(--pearl-primary) !important;
   color: var(--pearl-primary-deep) !important;

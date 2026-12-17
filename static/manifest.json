@@ -1,8 +1,8 @@
 {
   "id": "/parent",
-  "name": "Pearl Academy",
-  "short_name": "Pearl",
-  "description": "Pearl Academy Parent & Student Portal — attendance, test results, fees, and notices.",
+  "name": "Pearls Science & Quran Academy",
+  "short_name": "Pearls",
+  "description": "Pearls Science & Quran Academy Parent & Student Portal — Quran & Science education under one roof.",
   "start_url": "/parent",
   "scope": "/",
   "display": "standalone",

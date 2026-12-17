@@ -1,8 +1,8 @@
 // Pearl Academy PWA Service Worker (Role-Isolated Offline Caches + Fast Static Cache + Web Push)
-const STATIC_CACHE_NAME = "pearl-static-v1";
-const PARENT_CACHE_NAME = "pearl-parent-v1";
-const TEACHER_CACHE_NAME = "pearl-teacher-v1";
-const ADMIN_CACHE_NAME = "pearl-admin-v1";
+const STATIC_CACHE_NAME = "pearl-static-v2";
+const PARENT_CACHE_NAME = "pearl-parent-v2";
+const TEACHER_CACHE_NAME = "pearl-teacher-v2";
+const ADMIN_CACHE_NAME = "pearl-admin-v2";
 const ALL_ACTIVE_CACHES = new Set([
   STATIC_CACHE_NAME,
   PARENT_CACHE_NAME,
@@ -166,8 +166,8 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Pearl Academy",
-    body: "You have a new update from Pearl Academy.",
+    title: "Pearls Science & Quran Academy",
+    body: "You have a new update from Pearls Science & Quran Academy.",
     url: "/parent",
     tag: "pearl-update"
   };
@@ -181,27 +181,54 @@ self.addEventListener("push", (event) => {
     }
   }
 
-  event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: "/static/icon-192.png",
-      badge: "/static/favicon.png",
-      tag: payload.tag || "pearl-update",
-      renotify: true,
-      data: { url: payload.url || "/parent" }
+  // Always show the phone (tray) notification first. Then tell any open
+  // parent portal tab so its in-app bell refreshes without a reload.
+  const showInTray = self.registration.showNotification(payload.title, {
+    body: payload.body,
+    icon: "/static/icon-192.png",
+    badge: "/static/favicon.png",
+    tag: payload.tag || "pearl-update",
+    renotify: true,
+    data: { url: payload.url || "/parent" }
+  });
+  const tellOpenParentTabs = self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then((clients) => {
+      for (const client of clients) {
+        try {
+          const path = new URL(client.url).pathname;
+          if (path === "/parent" || path === "/portal" || path === "/") {
+            client.postMessage({ type: "PUSH_RECEIVED", tag: payload.tag || "" });
+          }
+        } catch (_) {}
+      }
     })
-  );
+    .catch(() => {});
+  event.waitUntil(Promise.all([showInTray, tellOpenParentTabs]));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = new URL((event.notification.data && event.notification.data.url) || "/parent", self.location.origin);
+  let targetUrl = new URL("/parent", self.location.origin);
+  try {
+    const requested = new URL(event.notification.data?.url || "/parent", self.location.origin);
+    if (requested.origin === self.location.origin) targetUrl = requested;
+  } catch (_) {}
+  if (targetUrl.pathname === "/parent" || targetUrl.pathname === "/portal") {
+    // An already-open browser can receive the message; a cold launch uses the query flag.
+    targetUrl.searchParams.set("alerts", "1");
+  }
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         try {
           const clientUrl = new URL(client.url);
-          if (clientUrl.origin === targetUrl.origin && clientUrl.pathname === targetUrl.pathname && "focus" in client) {
+          const sameParentPortal = ["/parent", "/portal"].includes(clientUrl.pathname)
+            && ["/parent", "/portal"].includes(targetUrl.pathname);
+          if (clientUrl.origin === targetUrl.origin && (clientUrl.pathname === targetUrl.pathname || sameParentPortal)
+            && "focus" in client) {
+            try {
+              client.postMessage({ type: "PUSH_NOTIFICATION_CLICK", url: targetUrl.href });
+            } catch (_) {}
             return client.focus();
           }
         } catch (_) {}

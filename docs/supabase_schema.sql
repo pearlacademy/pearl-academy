@@ -229,3 +229,24 @@ ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.academy_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notification_logs ENABLE ROW LEVEL SECURITY;
+
+-- Grant full API access to Supabase service_role (required for backend REST API)
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
+
+-- ----------------------------------------------------------------------------
+-- 11. PAYMENT RETRY RECORDS (optional but recommended)
+-- Lets the server recognise a parent double-tapping "Submit payment" and answer with
+-- the first result instead of creating a second request. The app works without it.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.payment_requests (
+    request_id TEXT PRIMARY KEY,
+    family_id UUID NOT NULL REFERENCES public.families(id) ON DELETE CASCADE,
+    month_year TEXT NOT NULL,
+    response_payload JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.payment_requests ENABLE ROW LEVEL SECURITY;

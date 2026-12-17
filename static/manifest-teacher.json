@@ -1,8 +1,8 @@
 {
   "id": "/teacher",
-  "name": "Pearl Teacher",
-  "short_name": "Pearl Teacher",
-  "description": "Pearl Academy Teacher Portal — room attendance roll call and quizzes.",
+  "name": "Pearls Teacher",
+  "short_name": "Pearls Teacher",
+  "description": "Pearls Science & Quran Academy Teacher Portal — room attendance roll call and quizzes.",
   "start_url": "/teacher",
   "scope": "/",
   "display": "standalone",

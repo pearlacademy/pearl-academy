@@ -30,3 +30,22 @@ env/
 Screenshot*.png
 .DS_Store
 Thumbs.db
+
+# Runtime data written by the app and tests (can hold teacher / family info) - never commit
+classes.json
+teacher_meta.json
+teacher_permissions.json
+teacher_push_subscriptions.json
+teacher_reminder_log.json
+teacher_reminder_settings.json
+fee_reminder_log.json
+
+# Real family data and import files - never commit
+pearl-data-private/
+pearl_import_private/
+import_plan.json
+*_transcribed.csv
+*.csv
+*.xlsx
+*.sql.bak
+.pytest_cache/

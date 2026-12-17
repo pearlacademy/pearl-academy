@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Pearl Admin",
-  "short_name": "Pearl Admin",
-  "description": "Pearl Academy Management Dashboard — attendance, rooms, teachers, families, fees, notices, and settings.",
+  "name": "Pearls Admin",
+  "short_name": "Pearls Admin",
+  "description": "Pearls Science & Quran Academy Management Dashboard — attendance, rooms, teachers, families, fees, notices, and settings.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

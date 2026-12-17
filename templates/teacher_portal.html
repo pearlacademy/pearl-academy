@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Pearl Academy — Teacher Portal</title>
+  <title>Pearls Science &amp; Quran Academy — Teacher Portal</title>
   <link rel="manifest" href="/static/manifest-teacher.json">
   <link rel="icon" type="image/png" href="/static/favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
@@ -36,9 +36,9 @@
     <!-- TOP HEADER -->
     <header class="bg-white border-b border-slate-200 px-5 py-3 sticky top-0 z-20 flex justify-between items-center shadow-sm" style="padding-top: max(0.75rem, env(safe-area-inset-top));">
       <div class="flex items-center space-x-2.5">
-        <img src="/static/icon-192.png" alt="Pearl Academy" class="w-9 h-9 rounded-xl border border-slate-200 shadow-sm">
-        <div>
-          <h1 class="text-sm font-black text-slate-900 tracking-tight">PEARL ACADEMY</h1>
+        <img src="/static/icon-192.png" alt="Pearls Science &amp; Quran Academy" class="w-9 h-9 rounded-xl border border-slate-200 shadow-sm shrink-0">
+        <div class="min-w-0">
+          <h1 class="text-xs sm:text-sm font-black text-slate-900 tracking-tight leading-tight truncate">PEARLS SCIENCE &amp; QURAN ACADEMY</h1>
           <p class="text-[10px] text-slate-400 font-semibold uppercase">Teacher Room Portal</p>
         </div>
       </div>
@@ -151,6 +151,50 @@
 
         <div id="teacher-hall-status-strip" class="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5 text-[11px]">
           <span class="text-slate-400">Checking room attendance status...</span>
+        </div>
+      </div>
+
+      <div id="teacher-sunday-bar" class="hidden rounded-2xl border border-amber-200 bg-amber-50/90 p-3 space-y-2.5 text-xs shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-sun"></i></span>
+            <div class="min-w-0">
+              <p id="teacher-sunday-title" class="font-extrabold text-amber-950">Sunday Holiday</p>
+              <p id="teacher-sunday-sub" class="text-[11px] text-amber-800/80 truncate">Enable all classes or pick specific classes for today.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="teacher-sunday-all-btn" onclick="enableAllSundayClassesTeacher()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg shadow-sm">
+              <i class="fa-solid fa-check-double mr-1"></i> Enable All
+            </button>
+            <button type="button" id="teacher-sunday-notify-btn" onclick="notifyTeacherSundayParents()" class="hidden px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg shadow-sm">
+              <i class="fa-solid fa-bell mr-1"></i> Notify Parents
+            </button>
+            <button type="button" id="teacher-sunday-pick-btn" onclick="toggleTeacherSundayPicker()" class="px-2.5 py-1.5 bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold rounded-lg">
+              <i class="fa-solid fa-sliders mr-1"></i> Select Classes
+            </button>
+            <button type="button" id="teacher-sunday-off-btn" onclick="disableTeacherSundayClasses()" class="hidden px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold rounded-lg">
+              <i class="fa-solid fa-power-off mr-1"></i> Off
+            </button>
+          </div>
+        </div>
+        <div id="teacher-sunday-picker" class="hidden pt-2 border-t border-amber-200/80 space-y-2">
+          <div class="flex flex-wrap items-center gap-1">
+            <button type="button" onclick="selectTeacherSundayPreset('ALL')" class="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 font-bold text-[10px]">All</button>
+            <button type="button" onclick="selectTeacherSundayPreset('PRIMARY')" class="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 font-bold text-[10px]">Primary</button>
+            <button type="button" onclick="selectTeacherSundayPreset('MIDDLE')" class="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 font-bold text-[10px]">Middle</button>
+            <button type="button" onclick="selectTeacherSundayPreset('HIGH')" class="px-2 py-0.5 rounded-md bg-white border border-amber-300 text-amber-900 font-bold text-[10px]">High</button>
+            <button type="button" onclick="selectTeacherSundayPreset('NONE')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 font-bold text-[10px]">Clear</button>
+          </div>
+          <div id="teacher-sunday-class-chips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            <input type="text" id="teacher-sunday-note" maxlength="100" placeholder="Optional note (e.g. Revision / Test)" class="flex-1 min-w-[140px] bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs outline-none">
+            <label class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-950 cursor-pointer shrink-0">
+              <input type="checkbox" id="teacher-sunday-notify" class="w-3.5 h-3.5 accent-emerald-600">
+              <span>Notify Parents</span>
+            </label>
+            <button type="button" onclick="saveTeacherSundayClasses()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-lg shadow-sm shrink-0">Save</button>
+          </div>
         </div>
       </div>
 
@@ -558,9 +602,205 @@
       sel.value = classes.includes(prev) ? prev : "ALL";
     }
 
+    const TEACHER_ALL_CLASSES = ["Nursery","Prep","Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Pre-9th","Class 9","Class 10","1st Year","2nd Year"];
+    const TEACHER_CLASS_PRESETS = {
+      ALL: TEACHER_ALL_CLASSES,
+      PRIMARY: ["Nursery","Prep","Class 1","Class 2","Class 3","Class 4","Class 5"],
+      MIDDLE: ["Class 6","Class 7","Class 8"],
+      HIGH: ["Pre-9th","Class 9","Class 10","1st Year","2nd Year"],
+      NONE: [],
+    };
+    let teacherSundaySelected = new Set();
+    let teacherSundayCurrentRecord = null;
+
+    function isTeacherDateSunday(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+      const [y, m, d] = isoDate.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 0;
+    }
+
+    function renderTeacherSundayChips() {
+      const box = document.getElementById("teacher-sunday-class-chips");
+      if (!box) return;
+      box.innerHTML = TEACHER_ALL_CLASSES.map(cls => {
+        const active = teacherSundaySelected.has(cls);
+        const st = active
+          ? "bg-amber-600 text-white border-amber-600 shadow-sm"
+          : "bg-white text-slate-700 border-amber-200 hover:bg-amber-100";
+        return `<button type="button" onclick="toggleTeacherSundayClass('${cls}')" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${st}">${cls}</button>`;
+      }).join("");
+    }
+
+    function toggleTeacherSundayClass(cls) {
+      if (teacherSundaySelected.has(cls)) teacherSundaySelected.delete(cls);
+      else teacherSundaySelected.add(cls);
+      renderTeacherSundayChips();
+    }
+
+    function selectTeacherSundayPreset(key) {
+      teacherSundaySelected = new Set(TEACHER_CLASS_PRESETS[key] || []);
+      renderTeacherSundayChips();
+    }
+
+    function toggleTeacherSundayPicker(force) {
+      const picker = document.getElementById("teacher-sunday-picker");
+      if (!picker) return;
+      const show = typeof force === "boolean" ? force : picker.classList.contains("hidden");
+      picker.classList.toggle("hidden", !show);
+      if (show) renderTeacherSundayChips();
+    }
+
+    async function syncTeacherSundayBar(dateStr) {
+      const bar = document.getElementById("teacher-sunday-bar");
+      if (!bar) return;
+      if (!isTeacherDateSunday(dateStr)) {
+        bar.classList.add("hidden");
+        return;
+      }
+      bar.classList.remove("hidden");
+      let rec = null;
+      let canManage = true;
+      let teacherAllowedSetting = true;
+      try {
+        const [r, permRes] = await Promise.all([
+          fetch(`/api/sunday-schedule?date=${encodeURIComponent(dateStr)}`),
+          fetch("/api/teacher/permissions")
+        ]);
+        const rows = r.ok ? await r.json() : [];
+        rec = Array.isArray(rows) && rows.length ? rows[0] : null;
+        if (permRes.ok) {
+          const p = await permRes.json();
+          teacherAllowedSetting = p.allow_teacher_sunday_schedule !== false;
+          canManage = teacherAllowedSetting;
+        }
+      } catch (_) {}
+      const adminPreviewNote = "";
+      const titleEl = document.getElementById("teacher-sunday-title");
+      const subEl = document.getElementById("teacher-sunday-sub");
+      const allBtn = document.getElementById("teacher-sunday-all-btn");
+      const notifyBtn = document.getElementById("teacher-sunday-notify-btn");
+      const pickBtn = document.getElementById("teacher-sunday-pick-btn");
+      const offBtn = document.getElementById("teacher-sunday-off-btn");
+      const noteEl = document.getElementById("teacher-sunday-note");
+      teacherSundayCurrentRecord = rec;
+
+      if (rec) {
+        const classes = rec.classes || [];
+        teacherSundaySelected = new Set(classes);
+        const isAll = classes.length >= TEACHER_ALL_CLASSES.length;
+        const cleanNote = (rec.note || "").trim();
+        const showNote = cleanNote && cleanNote.toLowerCase() !== "all classes";
+        bar.className = "rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3 space-y-2.5 text-xs shadow-sm";
+        if (titleEl) titleEl.innerText = isAll ? "Sunday Classes Active · All Classes" : `Sunday Classes Active · ${classes.length} Class${classes.length === 1 ? "" : "es"}`;
+        if (subEl) subEl.innerText = (isAll ? "All classes open for roll call" : classes.join(", ")) + (showNote ? ` · ${cleanNote}` : "") + (canManage ? adminPreviewNote : " (Managed by Admin)");
+        if (allBtn) allBtn.classList.toggle("hidden", !canManage || isAll);
+        if (notifyBtn) notifyBtn.classList.toggle("hidden", !canManage);
+        if (pickBtn) {
+          pickBtn.classList.toggle("hidden", !canManage);
+          pickBtn.innerHTML = `<i class="fa-solid fa-pen mr-1"></i> Edit`;
+        }
+        if (offBtn) offBtn.classList.toggle("hidden", !canManage);
+        if (noteEl) noteEl.value = showNote ? cleanNote : "";
+      } else {
+        teacherSundaySelected = new Set();
+        bar.className = "rounded-2xl border border-amber-200 bg-amber-50/90 p-3 space-y-2.5 text-xs shadow-sm";
+        if (titleEl) titleEl.innerText = "Sunday Holiday — Roll Call Paused";
+        if (subEl) subEl.innerText = canManage ? ("Enable all classes or pick specific classes for today." + adminPreviewNote) : "Sunday classes are managed by Admin.";
+        if (allBtn) allBtn.classList.toggle("hidden", !canManage);
+        if (notifyBtn) notifyBtn.classList.add("hidden");
+        if (pickBtn) {
+          pickBtn.classList.toggle("hidden", !canManage);
+          pickBtn.innerHTML = `<i class="fa-solid fa-sliders mr-1"></i> Select Classes`;
+        }
+        if (offBtn) offBtn.classList.add("hidden");
+        if (noteEl) noteEl.value = "";
+      }
+      if (!canManage) toggleTeacherSundayPicker(false);
+      renderTeacherSundayChips();
+    }
+
+    async function notifyTeacherSundayParents() {
+      if (!teacherSundayCurrentRecord) return;
+      const dateStr = getTeacherAttendanceDate();
+      const classes = teacherSundayCurrentRecord.classes || [];
+      const label = classes.length >= TEACHER_ALL_CLASSES.length ? "All Classes" : `${classes.length} class(es)`;
+      if (!confirm(`Send Sunday Class notification to parents of ${label} for ${dateStr}?`)) return;
+      try {
+        const res = await fetch("/api/sunday-schedule", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: dateStr, classes, note: teacherSundayCurrentRecord.note || "", notify_parents: true })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { alert(d.error || "Could not notify parents."); return; }
+        alert(`Sunday class notification sent to ${d.notified_families || 0} family(s)!`);
+      } catch (_) {
+        alert("Network error while notifying parents.");
+      }
+    }
+
+    async function enableAllSundayClassesTeacher() {
+      const dateStr = getTeacherAttendanceDate();
+      try {
+        const res = await fetch("/api/sunday-schedule", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: dateStr, classes: TEACHER_ALL_CLASSES, note: "" })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { alert(d.error || "Could not enable Sunday classes."); return; }
+        toggleTeacherSundayPicker(false);
+        await loadTeacherAttendance();
+      } catch (_) {
+        alert("Network error while enabling Sunday classes.");
+      }
+    }
+
+    async function saveTeacherSundayClasses() {
+      const dateStr = getTeacherAttendanceDate();
+      const classes = Array.from(teacherSundaySelected);
+      if (!classes.length) { alert("Select at least one class (or tap Off)."); return; }
+      const note = (document.getElementById("teacher-sunday-note")?.value || "").trim();
+      const notify_parents = Boolean(document.getElementById("teacher-sunday-notify")?.checked);
+      try {
+        const res = await fetch("/api/sunday-schedule", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: dateStr, classes, note, notify_parents })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { alert(d.error || "Could not save Sunday classes."); return; }
+        if (document.getElementById("teacher-sunday-notify")) document.getElementById("teacher-sunday-notify").checked = false;
+        if (notify_parents) alert(`Sunday classes saved & notification sent to ${d.notified_families || 0} family(s)!`);
+        toggleTeacherSundayPicker(false);
+        await loadTeacherAttendance();
+      } catch (_) {
+        alert("Network error while saving Sunday classes.");
+      }
+    }
+
+    async function disableTeacherSundayClasses() {
+      const dateStr = getTeacherAttendanceDate();
+      if (!confirm("Turn off Sunday classes for this date?")) return;
+      try {
+        const res = await fetch("/api/sunday-schedule", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: dateStr })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { alert(d.error || "Could not turn off Sunday classes."); return; }
+        toggleTeacherSundayPicker(false);
+        await loadTeacherAttendance();
+      } catch (_) {
+        alert("Network error while updating Sunday classes.");
+      }
+    }
+
     async function loadTeacherAttendance(isSilent = false) {
       const hall = document.getElementById("teacher-hall-select").value;
       const selectedDate = getTeacherAttendanceDate();
+      if (!isSilent) syncTeacherSundayBar(selectedDate);
       const listEl = document.getElementById("teacher-attendance-list");
       if (teacherPendingDate && teacherPendingDate !== selectedDate) pendingTeacherStatuses.clear();
       teacherPendingDate = selectedDate;

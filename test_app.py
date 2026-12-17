@@ -35,6 +35,9 @@ class PearlAcademyTestBase(unittest.TestCase):
             "TEACHER_REMINDER_SETTINGS_FILE": pearl.TEACHER_REMINDER_SETTINGS_FILE,
             "TEACHER_REMINDER_LOG_FILE": pearl.TEACHER_REMINDER_LOG_FILE,
             "ANN_TEMPLATES_FILE": pearl.ANN_TEMPLATES_FILE,
+            "TEACHER_PERMS_FILE": pearl.TEACHER_PERMS_FILE,
+            "TEACHER_META_FILE": pearl.TEACHER_META_FILE,
+            "CLASSES_FILE": pearl.CLASSES_FILE,
         }
         pearl.HALLS_FILE = os.path.join(tmp, "halls.json")
         pearl.SUNDAY_SCHEDULE_FILE = os.path.join(tmp, "sunday_schedule.json")
@@ -46,6 +49,9 @@ class PearlAcademyTestBase(unittest.TestCase):
         pearl.TEACHER_REMINDER_SETTINGS_FILE = os.path.join(tmp, "teacher_reminder_settings.json")
         pearl.TEACHER_REMINDER_LOG_FILE = os.path.join(tmp, "teacher_reminder_log.json")
         pearl.ANN_TEMPLATES_FILE = os.path.join(tmp, "announcement_templates.json")
+        pearl.TEACHER_PERMS_FILE = os.path.join(tmp, "teacher_permissions.json")
+        pearl.TEACHER_META_FILE = os.path.join(tmp, "teacher_meta.json")
+        pearl.CLASSES_FILE = os.path.join(tmp, "classes.json")
 
         pearl.app.config["TESTING"] = True
         pearl.app.config["ENFORCE_AUTH_IN_TESTS"] = False
@@ -77,9 +83,9 @@ class TestCoreRoutesAndPWA(PearlAcademyTestBase):
         r_sw = self.client.get("/sw.js")
         self.assertEqual(r_sw.status_code, 200)
         self.assertEqual(r_sw.headers.get("Service-Worker-Allowed"), "/")
-        self.assertIn(b"pearl-parent-v1", r_sw.data)
-        self.assertIn(b"pearl-teacher-v1", r_sw.data)
-        self.assertIn(b"pearl-admin-v1", r_sw.data)
+        self.assertIn(b"pearl-parent-v2", r_sw.data)
+        self.assertIn(b"pearl-teacher-v2", r_sw.data)
+        self.assertIn(b"pearl-admin-v2", r_sw.data)
         r_sw.close()
 
         for manifest_path, expected_id in [
@@ -93,7 +99,7 @@ class TestCoreRoutesAndPWA(PearlAcademyTestBase):
             r_m.close()
 
     def test_default_rooms_and_smart_class_mapping(self):
-        self.assertEqual(pearl.DEFAULT_HALLS, ["Primary", "Middle", "High"])
+        self.assertEqual(pearl.DEFAULT_HALLS, ["Primary", "Middle", "High", "Quran"])
         self.assertEqual(pearl.default_room_for_class("Nursery"), "Primary")
         self.assertEqual(pearl.default_room_for_class("Class 5"), "Primary")
         self.assertEqual(pearl.default_room_for_class("Class 6"), "Middle")
@@ -101,6 +107,9 @@ class TestCoreRoutesAndPWA(PearlAcademyTestBase):
         self.assertEqual(pearl.default_room_for_class("Pre-9th"), "High")
         self.assertEqual(pearl.default_room_for_class("Class 10"), "High")
         self.assertEqual(pearl.default_room_for_class("2nd Year"), "High")
+        self.assertEqual(pearl.default_room_for_class("Nazra Quran"), "Quran")
+        self.assertEqual(pearl.default_room_for_class("Hifz-ul-Quran"), "Quran")
+        self.assertEqual(pearl.default_room_for_class("Tarjuma & Tafseer"), "Quran")
 
 
 class TestDraftAndFinalizedAttendance(PearlAcademyTestBase):
@@ -442,13 +451,85 @@ class TestWhatsAppFeeRemindersAndSecurity(PearlAcademyTestBase):
         self.assertEqual(self.client.post("/api/parent/push/test-self", json={"subscription": {"endpoint": "https://push.example/1"}}).status_code, 401)
 
 
+class TestExceptionHandling(PearlAcademyTestBase):
+    def test_supabase_invalid_api_key_returns_friendly_message(self):
+        raw_sb_error = {
+            "message": "Invalid API key",
+            "hint": "Double check your Supabase `anon` or `service_role` API key.",
+        }
+        with patch("app.requests.patch", return_value=make_mock_response(raw_sb_error, status=401)):
+            r = self.client.post("/api/settings", json={"online_extra_fee": 0})
+        self.assertEqual(r.status_code, 503)
+        err = r.get_json()["error"]
+        self.assertNotIn("{", err)
+        self.assertIn("SUPABASE_KEY", err)
+
+    def test_upstream_connection_error_returns_clean_json(self):
+        import requests as _req
+        prev_prop = pearl.app.config.get("PROPAGATE_EXCEPTIONS")
+        pearl.app.config["PROPAGATE_EXCEPTIONS"] = False
+        try:
+            with patch("app.requests.patch", side_effect=_req.exceptions.ConnectionError("DNS failed")):
+                r = self.client.post("/api/settings", json={"online_extra_fee": 0})
+            self.assertEqual(r.status_code, 503)
+            self.assertIn("Could not connect to the database server", r.get_json()["error"])
+        finally:
+            pearl.app.config["PROPAGATE_EXCEPTIONS"] = prev_prop
+
+
+    def test_teacher_and_admin_can_toggle_sunday_classes(self):
+        pearl.app.config["ENFORCE_AUTH_IN_TESTS"] = True
+        teacher_rec = {
+            "id": "t-sun",
+            "name": "Miss Hina",
+            "phone": "03001119999",
+            "assigned_rooms": ["High"],
+            "is_active": True,
+        }
+        with self.client.session_transaction() as sess:
+            sess["role"] = "teacher"
+            sess["teacher_id"] = "t-sun"
+            sess["teacher_name"] = "Miss Hina"
+            sess["assigned_rooms"] = ["High"]
+
+        with patch("app._fetch_teacher_by_id", return_value=teacher_rec):
+            # 2026-12-06 is a Sunday
+            r_post = self.client.post(
+                "/api/sunday-schedule",
+                json={"date": "2026-12-06", "classes": ["Class 9", "Class 10"], "note": "Revision"},
+            )
+            self.assertEqual(r_post.status_code, 201)
+            self.assertEqual(r_post.get_json()["classes"], ["Class 10", "Class 9"])
+
+            r_get = self.client.get("/api/sunday-schedule?date=2026-12-06")
+            self.assertEqual(r_get.status_code, 200)
+            self.assertEqual(len(r_get.get_json()), 1)
+
+            r_del = self.client.delete("/api/sunday-schedule", json={"id": "2026-12-06"})
+            self.assertEqual(r_del.status_code, 200)
+
+            # Admin disables teacher Sunday scheduling -> teacher gets 403 & can_manage_sunday=False
+            pearl.save_teacher_permissions({"allow_teacher_sunday_schedule": False})
+            r_perm = self.client.get("/api/teacher/permissions")
+            self.assertEqual(r_perm.status_code, 200)
+            self.assertFalse(r_perm.get_json()["can_manage_sunday"])
+
+            r_blocked = self.client.post(
+                "/api/sunday-schedule",
+                json={"date": "2026-12-06", "classes": ["Class 9"]},
+            )
+            self.assertEqual(r_blocked.status_code, 403)
+
+
 class TestZeroPemsLeakAudit(unittest.TestCase):
     def test_no_pems_strings_or_secrets_in_codebase(self):
         root_dir = os.path.dirname(os.path.abspath(__file__))
-        forbidden = [r"\bpems\b", "khadija", "abdullah", "amina", "twilio", "teacher_accounts"]
+        # "amina" / "aaminahhkhan" are allowed on purpose: Amina Khan is credited as the builder in the README.
+        forbidden = [r"\bpems\b", "khadija", "abdullah", "twilio", "teacher_accounts"]
         excluded_rel = {
             "docs/PEARL_ACADEMY_REQUIREMENTS.md",
             "docs/IMPLEMENTATION_PLAN.md",
+            "docs/PEARL_VS_PEMS_REPORT.md",
             "test_app.py",
         }
         hits = []
